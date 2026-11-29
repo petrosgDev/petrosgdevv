@@ -13,7 +13,11 @@ import {
   Smartphone,
 } from 'lucide-react';
 import type { ProjectImage } from '@/data/portfolio';
-import { computeIframePreviewMetrics, formatLiveHost } from '@/lib/portfolioLogic';
+import {
+  buildCacheBustedPreviewUrl,
+  computeIframePreviewMetrics,
+  formatLiveHost,
+} from '@/lib/portfolioLogic';
 import { EditorialImage } from '@/components/EditorialImage';
 
 type ViewportMode = 'desktop' | 'mobile';
@@ -47,6 +51,7 @@ export function LiveSiteFrame({
   const [shouldMountIframe, setShouldMountIframe] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
+  const [cacheBustToken, setCacheBustToken] = useState('');
   const [interactive, setInteractive] = useState(variant === 'hero');
   const [viewportMode, setViewportMode] = useState<ViewportMode>('desktop');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('live');
@@ -56,6 +61,7 @@ export function LiveSiteFrame({
   });
 
   const displayHost = formatLiveHost(url);
+  const iframeSrc = cacheBustToken ? buildCacheBustedPreviewUrl(url, cacheBustToken) : url;
   const virtualWidth = viewportMode === 'mobile' ? 390 : 1440;
   const metrics = computeIframePreviewMetrics(boxSize.width, boxSize.height, virtualWidth);
 
@@ -89,6 +95,15 @@ export function LiveSiteFrame({
     observer.observe(node);
     return () => observer.disconnect();
   }, [priority, shouldMountIframe, variant]);
+
+  // Mint a fresh client-side cache-bust token when the iframe mounts or target URL changes
+  useEffect(() => {
+    if (!shouldMountIframe) {
+      return;
+    }
+    setIsLoaded(false);
+    setCacheBustToken(`${Date.now()}-0`);
+  }, [shouldMountIframe, url]);
 
   // Safety reveal if a slow third-party subresource delays the iframe's window load event
   useEffect(() => {
@@ -144,7 +159,11 @@ export function LiveSiteFrame({
 
   const handleReload = () => {
     setIsLoaded(false);
-    setReloadCount((c) => c + 1);
+    setReloadCount((c) => {
+      const next = c + 1;
+      setCacheBustToken(`${Date.now()}-${next}`);
+      return next;
+    });
   };
 
   const isHero = variant === 'hero';
@@ -244,40 +263,59 @@ export function LiveSiteFrame({
                   type="button"
                   onClick={handleReload}
                   aria-label={`Reload ${title} live preview`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-black/30 text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] transition-colors cursor-pointer"
+                  title="Reload latest live site"
+                  className="group/reload inline-flex h-7 w-7 items-center justify-center rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-black/30 text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] hover:border-black/[0.18] dark:hover:border-white/[0.2] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1A1A] dark:focus-visible:ring-[#F0F0EE] transition-all cursor-pointer"
                 >
-                  <RotateCw className="h-3 w-3" aria-hidden="true" />
+                  <RotateCw
+                    className="h-3 w-3 motion-safe:group-hover/reload:rotate-45 transition-transform duration-200"
+                    aria-hidden="true"
+                  />
                 </button>
               )}
             </>
           ) : (
-            <button
-              type="button"
-              onClick={() => setInteractive((prev) => !prev)}
-              aria-pressed={interactive}
-              aria-label={
-                interactive
-                  ? `Lock live preview for ${title}`
-                  : `Interact with live website for ${title}`
-              }
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-medium transition-colors cursor-pointer ${
-                interactive
-                  ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white dark:border-[#F0F0EE] dark:bg-[#F0F0EE] dark:text-[#0A0A0A]'
-                  : 'border-black/[0.08] dark:border-white/[0.1] bg-white/75 dark:bg-black/30 text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE]'
-              }`}
-            >
-              {interactive ? (
-                <>
-                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                  <span>Done</span>
-                </>
-              ) : (
-                <>
-                  <Hand className="h-2.5 w-2.5" aria-hidden="true" />
-                  <span>Interact</span>
-                </>
-              )}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleReload}
+                aria-label={`Reload ${title} live preview`}
+                title="Reload latest live site"
+                className="group/reload inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/75 dark:bg-black/30 text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] hover:border-black/[0.18] dark:hover:border-white/[0.2] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1A1A] dark:focus-visible:ring-[#F0F0EE] transition-all cursor-pointer"
+              >
+                <RotateCw
+                  className="h-3 w-3 motion-safe:group-hover/reload:rotate-45 transition-transform duration-200"
+                  aria-hidden="true"
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setInteractive((prev) => !prev)}
+                aria-pressed={interactive}
+                aria-label={
+                  interactive
+                    ? `Lock live preview for ${title}`
+                    : `Interact with live website for ${title}`
+                }
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  interactive
+                    ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white dark:border-[#F0F0EE] dark:bg-[#F0F0EE] dark:text-[#0A0A0A]'
+                    : 'border-black/[0.08] dark:border-white/[0.1] bg-white/75 dark:bg-black/30 text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE]'
+                }`}
+              >
+                {interactive ? (
+                  <>
+                    <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span>Done</span>
+                  </>
+                ) : (
+                  <>
+                    <Hand className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span>Interact</span>
+                  </>
+                )}
+              </button>
+            </>
           )}
 
           <a
@@ -336,10 +374,10 @@ export function LiveSiteFrame({
             </div>
 
             {/* Real Scaled Live Website Iframe */}
-            {shouldMountIframe && (
+            {shouldMountIframe && cacheBustToken && (
               <iframe
                 key={`${url}-${reloadCount}-${viewportMode}`}
-                src={url}
+                src={iframeSrc}
                 title={`${title} live website preview`}
                 loading={isHero ? 'eager' : 'lazy'}
                 referrerPolicy="no-referrer"

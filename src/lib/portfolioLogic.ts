@@ -213,6 +213,29 @@ export function formatLiveHost(url: string): string {
   }
 }
 
+export function buildCacheBustedPreviewUrl(
+  url: string,
+  refreshToken: string | number
+): string {
+  const trimmed = url.trim();
+  const token = String(refreshToken ?? '').trim();
+  if (!trimmed || !token) {
+    return trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const protocol = parsed.protocol.toLowerCase();
+    if (protocol !== 'http:' && protocol !== 'https:') {
+      return trimmed;
+    }
+    parsed.searchParams.set('_preview', token);
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+}
+
 export interface SplashSkipOptions {
   search: string;
   sessionSeen: boolean;

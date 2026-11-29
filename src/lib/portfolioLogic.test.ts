@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXPERIENCES, PROJECTS } from '../data/portfolio';
 import {
+  buildCacheBustedPreviewUrl,
   computeExpandedExperienceIds,
   computeIframePreviewMetrics,
   filterProjects,
@@ -28,6 +29,11 @@ test('portfolio contains all 9 verified projects with unique slugs', () => {
   const lockIn = getProjectBySlug(PROJECTS, 'lock-in');
   assert.ok(lockIn);
   assert.equal(lockIn.liveUrl, 'https://lockin-7-ruby.vercel.app/');
+
+  const ramanCaffe = getProjectBySlug(PROJECTS, 'raman-caffe');
+  assert.ok(ramanCaffe);
+  assert.equal(ramanCaffe.liveUrl, 'https://raman-caffe.vercel.app/');
+  assert.ok(ramanCaffe.heroImage.src.startsWith('/images/project-raman-caffe.png'));
 });
 
 test('filterProjects filters accurately by category and search query', () => {
@@ -193,9 +199,37 @@ test('computeIframePreviewMetrics scales virtual desktop and mobile viewports ac
 
 test('formatLiveHost extracts clean hostname without protocol or trailing slash', () => {
   assert.equal(formatLiveHost('https://aman-pay-lake.vercel.app/'), 'aman-pay-lake.vercel.app');
+  assert.equal(formatLiveHost('https://raman-caffe.vercel.app/?_preview=123'), 'raman-caffe.vercel.app');
   assert.equal(formatLiveHost('https://www.insa.gov.et/programs/'), 'insa.gov.et/programs');
   assert.equal(formatLiveHost(''), '');
   assert.equal(formatLiveHost('event-hub-mu-five.vercel.app/'), 'event-hub-mu-five.vercel.app');
+});
+
+test('buildCacheBustedPreviewUrl appends cache-bust token cleanly while preserving params and hashes', () => {
+  assert.equal(
+    buildCacheBustedPreviewUrl('https://raman-caffe.vercel.app/', '1732790000-1'),
+    'https://raman-caffe.vercel.app/?_preview=1732790000-1'
+  );
+  assert.equal(
+    buildCacheBustedPreviewUrl('https://raman-caffe.vercel.app/menu?lang=en#tibs', 'v2'),
+    'https://raman-caffe.vercel.app/menu?lang=en&_preview=v2#tibs'
+  );
+  assert.equal(
+    buildCacheBustedPreviewUrl('https://raman-caffe.vercel.app/?_preview=old', 'new'),
+    'https://raman-caffe.vercel.app/?_preview=new'
+  );
+  assert.equal(
+    buildCacheBustedPreviewUrl('https://raman-caffe.vercel.app/', ''),
+    'https://raman-caffe.vercel.app/'
+  );
+  assert.equal(
+    buildCacheBustedPreviewUrl('not-a-valid-url', '123'),
+    'not-a-valid-url'
+  );
+  assert.equal(
+    buildCacheBustedPreviewUrl('javascript:alert(1)', '123'),
+    'javascript:alert(1)'
+  );
 });
 
 test('shouldSkipSplash respects session memory, reduced motion, and query overrides', () => {
