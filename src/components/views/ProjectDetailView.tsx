@@ -116,10 +116,9 @@ export function ProjectDetailView({ slug }: ProjectDetailViewProps) {
         </dl>
       </header>
 
-      {/* Live Website Frame (or Screenshot Lightbox for Non-Web Apps) */}
+      {/* Live Website Frame */}
       <ProjectHeroPreview
         title={project.title}
-        heroImage={project.heroImage}
         liveUrl={project.liveUrl}
       />
 

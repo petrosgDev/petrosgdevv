@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Copy, ExternalLink, Plus, Star, Trash2 } from 'lucide-react';
-import type { ProjectCategory, ProjectImage, ProjectItem } from '@/data/portfolio';
+import type { ProjectCategory, ProjectItem } from '@/data/portfolio';
 import { ALLOWED_PROJECT_CATEGORIES, sanitizeSlug } from '@/lib/portfolioSchema';
 import {
   CARD_CLASS,
@@ -15,7 +15,6 @@ import {
   TextAreaField,
   TextInput,
 } from '@/components/admin/AdminFields';
-import { ImagePickerCropper } from '@/components/admin/ImagePickerCropper';
 
 interface ProjectsSectionProps {
   projects: ProjectItem[];
@@ -69,19 +68,12 @@ export function ProjectsSection({
         },
       ],
       heroImage: {
-        src: '/images/project-aman-pay.png',
+        src: '',
         alt: 'New Project preview',
         caption: 'Primary project preview',
         aspect: 'wide',
       },
-      gallery: [
-        {
-          src: '/images/project-aman-pay.png',
-          alt: 'New Project gallery preview',
-          caption: 'Main view',
-          aspect: 'wide',
-        },
-      ],
+      gallery: [],
     };
     onChange([...projects, newItem]);
     setSelectedIndex(projects.length);
@@ -438,117 +430,6 @@ export function ProjectsSection({
                     className={INPUT_CLASS}
                   />
                 </div>
-              </div>
-            </div>
-
-            {/* Hero Image & Gallery */}
-            <div className={`${CARD_CLASS} space-y-5`}>
-              <div className="flex items-center justify-between">
-                <h4 className="font-display text-[19px] font-bold uppercase text-[#1A1A1A] dark:text-[#F0F0EE]">
-                  Hero Preview &amp; Gallery Images
-                </h4>
-              </div>
-
-              <ImagePickerCropper
-                id={`proj-hero-${safeIdx}`}
-                label="Hero Image"
-                value={active.heroImage.src}
-                aspectHint={active.heroImage.aspect}
-                authHeaders={authHeaders}
-                onChange={(src) =>
-                  updateProject(safeIdx, {
-                    heroImage: { ...active.heroImage, src },
-                  })
-                }
-                showMetadata={{
-                  alt: active.heroImage.alt,
-                  caption: active.heroImage.caption,
-                  aspect: active.heroImage.aspect,
-                  onChangeMeta: (patch) =>
-                    updateProject(safeIdx, {
-                      heroImage: { ...active.heroImage, ...patch },
-                    }),
-                }}
-              />
-
-              <div className="pt-2 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-medium text-[#1A1A1A] dark:text-[#F0F0EE]">
-                    Case Study Gallery ({active.gallery.length}/10)
-                  </span>
-                  <button
-                    type="button"
-                    disabled={active.gallery.length >= 10}
-                    onClick={() =>
-                      updateProject(safeIdx, {
-                        gallery: [
-                          ...active.gallery,
-                          { ...active.heroImage },
-                        ],
-                      })
-                    }
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-black/[0.12] dark:border-white/[0.14] px-3 text-[11.5px] font-medium hover:border-[#1A1A1A] dark:hover:border-[#F0F0EE] cursor-pointer disabled:opacity-45"
-                  >
-                    <Plus className="h-3 w-3" />
-                    <span>Add Gallery Image</span>
-                  </button>
-                </div>
-
-                {active.gallery.map((gImg, gIdx) => (
-                  <div key={`gal-${safeIdx}-${gIdx}`} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                        Gallery Image #{gIdx + 1}
-                      </span>
-                      <ReorderControls
-                        index={gIdx}
-                        total={active.gallery.length}
-                        itemLabel={`gallery image ${gIdx + 1}`}
-                        onMoveUp={() =>
-                          updateProject(safeIdx, {
-                            gallery: moveArrayItem(active.gallery, gIdx, gIdx - 1),
-                          })
-                        }
-                        onMoveDown={() =>
-                          updateProject(safeIdx, {
-                            gallery: moveArrayItem(active.gallery, gIdx, gIdx + 1),
-                          })
-                        }
-                        onDelete={() =>
-                          updateProject(safeIdx, {
-                            gallery: active.gallery.filter((_, i) => i !== gIdx),
-                          })
-                        }
-                        disableDelete={active.gallery.length <= 1}
-                      />
-                    </div>
-                    <ImagePickerCropper
-                      id={`proj-gal-${safeIdx}-${gIdx}`}
-                      label="Gallery Image Path / URL"
-                      value={gImg.src}
-                      aspectHint={gImg.aspect}
-                      authHeaders={authHeaders}
-                      onChange={(src) =>
-                        updateProject(safeIdx, {
-                          gallery: active.gallery.map((item, i) =>
-                            i === gIdx ? { ...item, src } : item
-                          ),
-                        })
-                      }
-                      showMetadata={{
-                        alt: gImg.alt,
-                        caption: gImg.caption,
-                        aspect: gImg.aspect,
-                        onChangeMeta: (patch: Partial<ProjectImage>) =>
-                          updateProject(safeIdx, {
-                            gallery: active.gallery.map((item, i) =>
-                              i === gIdx ? { ...item, ...patch } : item
-                            ),
-                          }),
-                      }}
-                    />
-                  </div>
-                ))}
               </div>
             </div>
 

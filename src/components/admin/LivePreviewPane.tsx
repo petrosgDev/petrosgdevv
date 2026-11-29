@@ -198,13 +198,29 @@ export function LivePreviewPane({ draft }: LivePreviewPaneProps) {
           <div className="space-y-3">
             <div
               style={{ backgroundColor: theme.cardBg, borderColor: theme.borderColor }}
-              className="aspect-[16/10] rounded-xl border overflow-hidden p-3 flex items-center justify-center"
+              className="aspect-[16/10] rounded-xl border overflow-hidden flex flex-col"
             >
-              <img
-                src={featured.heroImage.src}
-                alt={featured.heroImage.alt}
-                className="max-h-full max-w-full object-contain rounded"
-              />
+              {featured.liveUrl ? (
+                <>
+                  <div
+                    style={{ borderColor: theme.borderColor }}
+                    className="px-2.5 py-1.5 border-b text-[9.5px] font-mono truncate opacity-75"
+                  >
+                    {featured.liveUrl}
+                  </div>
+                  <iframe
+                    src={featured.liveUrl}
+                    title={`${featured.title} preview`}
+                    className="w-full flex-1 border-0 bg-white pointer-events-none"
+                  />
+                </>
+              ) : (
+                <div className="flex-1 flex items-center justify-center p-3 text-center">
+                  <span style={{ color: theme.mutedText }} className="text-[10.5px] font-mono">
+                    {featured.githubUrl || 'Case Study Only'}
+                  </span>
+                </div>
+              )}
             </div>
             <div className="space-y-1">
               <p style={{ color: theme.mutedText }} className="font-mono text-[10px]">

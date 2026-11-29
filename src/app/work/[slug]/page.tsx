@@ -36,7 +36,7 @@ export async function generateMetadata({
     0,
     160
   );
-  const heroImageUrl = toAbsoluteAssetUrl(project.heroImage.src);
+  const heroImageUrl = toAbsoluteAssetUrl(project.heroImage.src || '/og-card/');
 
   return {
     title: `${project.title} — Case Study`,

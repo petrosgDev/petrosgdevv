@@ -20,8 +20,11 @@ import {
   testFirestoreConnection,
 } from '@/lib/firebase';
 
-const LEGACY_CACHE_KEY = 'petros_portfolio_snapshot_v1';
-const PORTFOLIO_CACHE_KEY = 'petros_portfolio_snapshot_v2';
+const LEGACY_CACHE_KEYS = [
+  'petros_portfolio_snapshot_v1',
+  'petros_portfolio_snapshot_v2',
+] as const;
+const PORTFOLIO_CACHE_KEY = 'petros_portfolio_snapshot_v3';
 
 interface PortfolioContextValue {
   data: PortfolioBundle;
@@ -39,9 +42,20 @@ const PortfolioContext = createContext<PortfolioContextValue | null>(null);
 
 function normalizeWithDefaults(raw: PortfolioBundle): PortfolioBundle {
   const defaults = getDefaultPortfolioBundle();
+  const projects = (Array.isArray(raw.PROJECTS) ? raw.PROJECTS : defaults.PROJECTS).map(
+    (project) => ({
+      ...project,
+      heroImage: {
+        ...project.heroImage,
+        src: '',
+      },
+      gallery: [],
+    })
+  );
   return {
     ...defaults,
     ...raw,
+    PROJECTS: projects,
     THEME_TOKENS: raw.THEME_TOKENS ?? defaults.THEME_TOKENS,
     SEO_SETTINGS: raw.SEO_SETTINGS ?? defaults.SEO_SETTINGS,
     BLOG_SETTINGS: raw.BLOG_SETTINGS ?? defaults.BLOG_SETTINGS,
@@ -56,10 +70,17 @@ function bundleSignature(bundle: PortfolioBundle): string {
   }
 }
 
+function clearLegacySnapshots(): void {
+  if (typeof window === 'undefined') return;
+  for (const key of LEGACY_CACHE_KEYS) {
+    window.localStorage.removeItem(key);
+  }
+}
+
 function readCachedSnapshot(): PublishedPortfolioSnapshot | null {
   if (typeof window === 'undefined') return null;
   try {
-    window.localStorage.removeItem(LEGACY_CACHE_KEY);
+    clearLegacySnapshots();
     const raw = window.localStorage.getItem(PORTFOLIO_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PublishedPortfolioSnapshot>;
@@ -78,7 +99,7 @@ function readCachedSnapshot(): PublishedPortfolioSnapshot | null {
 function writeCachedSnapshot(snapshot: PublishedPortfolioSnapshot | null): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(LEGACY_CACHE_KEY);
+    clearLegacySnapshots();
     if (!snapshot || !snapshot.isCustomized) {
       window.localStorage.removeItem(PORTFOLIO_CACHE_KEY);
       return;

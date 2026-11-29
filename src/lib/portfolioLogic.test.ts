@@ -33,7 +33,8 @@ test('portfolio contains all 9 verified projects with unique slugs', () => {
   const ramanCaffe = getProjectBySlug(PROJECTS, 'raman-caffe');
   assert.ok(ramanCaffe);
   assert.equal(ramanCaffe.liveUrl, 'https://raman-caffe.vercel.app/');
-  assert.ok(ramanCaffe.heroImage.src.startsWith('/images/project-raman-caffe.png'));
+  assert.equal(ramanCaffe.heroImage.src, '');
+  assert.ok(PROJECTS.every((p) => p.heroImage.src === '' && p.gallery.length === 0));
 });
 
 test('filterProjects filters accurately by category and search query', () => {

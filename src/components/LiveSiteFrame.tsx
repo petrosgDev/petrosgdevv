@@ -6,43 +6,35 @@ import {
   ArrowUpRight,
   Globe,
   Hand,
-  Image as ImageIcon,
   Lock,
   Monitor,
   RotateCw,
   Smartphone,
 } from 'lucide-react';
-import type { ProjectImage } from '@/data/portfolio';
 import {
   buildCacheBustedPreviewUrl,
   computeIframePreviewMetrics,
   formatLiveHost,
 } from '@/lib/portfolioLogic';
-import { EditorialImage } from '@/components/EditorialImage';
 
 type ViewportMode = 'desktop' | 'mobile';
-type DisplayMode = 'live' | 'static';
 
 interface LiveSiteFrameProps {
   url: string;
   title: string;
-  fallbackImage: ProjectImage;
   variant: 'card' | 'hero';
   href?: string;
   aspectClass?: string;
   priority?: boolean;
-  onInspectStatic?: () => void;
 }
 
 export function LiveSiteFrame({
   url,
   title,
-  fallbackImage,
   variant,
   href,
   aspectClass = 'aspect-[16/10]',
   priority = false,
-  onInspectStatic,
 }: LiveSiteFrameProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -54,7 +46,6 @@ export function LiveSiteFrame({
   const [cacheBustToken, setCacheBustToken] = useState('');
   const [interactive, setInteractive] = useState(variant === 'hero');
   const [viewportMode, setViewportMode] = useState<ViewportMode>('desktop');
-  const [displayMode, setDisplayMode] = useState<DisplayMode>('live');
   const [boxSize, setBoxSize] = useState<{ width: number; height: number }>({
     width: variant === 'hero' ? 1120 : 560,
     height: variant === 'hero' ? 630 : 350,
@@ -147,7 +138,7 @@ export function LiveSiteFrame({
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [viewportMode, displayMode]);
+  }, [viewportMode]);
 
   const handleViewportChange = (nextMode: ViewportMode) => {
     if (nextMode === viewportMode) {
@@ -167,7 +158,6 @@ export function LiveSiteFrame({
   };
 
   const isHero = variant === 'hero';
-  const showLiveIframe = displayMode === 'live';
 
   return (
     <div
@@ -211,67 +201,53 @@ export function LiveSiteFrame({
         <div className="flex items-center gap-1 shrink-0">
           {isHero ? (
             <>
-              {showLiveIframe && (
-                <div
-                  role="group"
-                  aria-label="Preview viewport size"
-                  className="inline-flex items-center rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-black/30 p-0.5"
+              <div
+                role="group"
+                aria-label="Preview viewport size"
+                className="inline-flex items-center rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-black/30 p-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleViewportChange('desktop')}
+                  aria-pressed={viewportMode === 'desktop'}
+                  aria-label="Desktop viewport preview"
+                  className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[10.5px] font-medium transition-colors cursor-pointer ${
+                    viewportMode === 'desktop'
+                      ? 'bg-[#1A1A1A] text-white dark:bg-[#F0F0EE] dark:text-[#0A0A0A]'
+                      : 'text-[#666666] dark:text-[#9A9A96] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE]'
+                  }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => handleViewportChange('desktop')}
-                    aria-pressed={viewportMode === 'desktop'}
-                    aria-label="Desktop viewport preview"
-                    className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[10.5px] font-medium transition-colors cursor-pointer ${
-                      viewportMode === 'desktop'
-                        ? 'bg-[#1A1A1A] text-white dark:bg-[#F0F0EE] dark:text-[#0A0A0A]'
-                        : 'text-[#666666] dark:text-[#9A9A96] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE]'
-                    }`}
-                  >
-                    <Monitor className="h-3 w-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">Desktop</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleViewportChange('mobile')}
-                    aria-pressed={viewportMode === 'mobile'}
-                    aria-label="Mobile viewport preview"
-                    className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[10.5px] font-medium transition-colors cursor-pointer ${
-                      viewportMode === 'mobile'
-                        ? 'bg-[#1A1A1A] text-white dark:bg-[#F0F0EE] dark:text-[#0A0A0A]'
-                        : 'text-[#666666] dark:text-[#9A9A96] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE]'
-                    }`}
-                  >
-                    <Smartphone className="h-3 w-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">Mobile</span>
-                  </button>
-                </div>
-              )}
+                  <Monitor className="h-3 w-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Desktop</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleViewportChange('mobile')}
+                  aria-pressed={viewportMode === 'mobile'}
+                  aria-label="Mobile viewport preview"
+                  className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[10.5px] font-medium transition-colors cursor-pointer ${
+                    viewportMode === 'mobile'
+                      ? 'bg-[#1A1A1A] text-white dark:bg-[#F0F0EE] dark:text-[#0A0A0A]'
+                      : 'text-[#666666] dark:text-[#9A9A96] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE]'
+                  }`}
+                >
+                  <Smartphone className="h-3 w-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Mobile</span>
+                </button>
+              </div>
 
               <button
                 type="button"
-                onClick={() => setDisplayMode((m) => (m === 'live' ? 'static' : 'live'))}
-                aria-label={showLiveIframe ? `Switch ${title} to static preview` : `Switch ${title} to live site`}
-                className="inline-flex items-center gap-1 rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-black/30 px-2 py-1 text-[10.5px] font-medium text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] transition-colors cursor-pointer"
+                onClick={handleReload}
+                aria-label={`Reload ${title} live preview`}
+                title="Reload latest live site"
+                className="group/reload inline-flex h-7 w-7 items-center justify-center rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-black/30 text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] hover:border-black/[0.18] dark:hover:border-white/[0.2] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1A1A] dark:focus-visible:ring-[#F0F0EE] transition-all cursor-pointer"
               >
-                <ImageIcon className="h-3 w-3" aria-hidden="true" />
-                <span className="hidden md:inline">{showLiveIframe ? 'Static' : 'Live Site'}</span>
+                <RotateCw
+                  className="h-3 w-3 motion-safe:group-hover/reload:rotate-45 transition-transform duration-200"
+                  aria-hidden="true"
+                />
               </button>
-
-              {showLiveIframe && (
-                <button
-                  type="button"
-                  onClick={handleReload}
-                  aria-label={`Reload ${title} live preview`}
-                  title="Reload latest live site"
-                  className="group/reload inline-flex h-7 w-7 items-center justify-center rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-black/30 text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] hover:border-black/[0.18] dark:hover:border-white/[0.2] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1A1A] dark:focus-visible:ring-[#F0F0EE] transition-all cursor-pointer"
-                >
-                  <RotateCw
-                    className="h-3 w-3 motion-safe:group-hover/reload:rotate-45 transition-transform duration-200"
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
             </>
           ) : (
             <>
@@ -333,102 +309,76 @@ export function LiveSiteFrame({
         </div>
       </div>
 
-      {/* Live Website Canvas / Static Preview */}
-      {showLiveIframe ? (
+      {/* Live Website Canvas — Pure Live URL Rendering */}
+      <div
+        className={`relative w-full overflow-hidden bg-[#EAEAE6] dark:bg-[#0D0D0C] ${
+          isHero
+            ? viewportMode === 'mobile'
+              ? 'h-[620px] sm:h-[680px] flex items-center justify-center py-4 sm:py-6 px-3'
+              : 'h-[420px] sm:h-[540px] lg:h-[640px]'
+            : aspectClass
+        }`}
+      >
         <div
-          className={`relative w-full overflow-hidden bg-[#EAEAE6] dark:bg-[#0D0D0C] ${
-            isHero
-              ? viewportMode === 'mobile'
-                ? 'h-[620px] sm:h-[680px] flex items-center justify-center py-4 sm:py-6 px-3'
-                : 'h-[420px] sm:h-[540px] lg:h-[640px]'
-              : aspectClass
+          ref={viewportRef}
+          className={`relative overflow-hidden bg-[#FAFAFA] dark:bg-[#0E0E0D] ${
+            isHero && viewportMode === 'mobile'
+              ? 'h-full w-full max-w-[390px] rounded-lg border border-black/[0.12] dark:border-white/[0.14] shadow-lg'
+              : 'h-full w-full'
           }`}
         >
+          {/* Clean minimalist live loading state without any stored fallback image */}
           <div
-            ref={viewportRef}
-            className={`relative overflow-hidden bg-white dark:bg-[#0B0B0A] ${
-              isHero && viewportMode === 'mobile'
-                ? 'h-full w-full max-w-[390px] rounded-lg border border-black/[0.12] dark:border-white/[0.14] shadow-lg'
-                : 'h-full w-full'
+            className={`absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center transition-opacity duration-500 ${
+              isLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
             }`}
+            aria-hidden={isLoaded}
           >
-            {/* Instant backdrop screenshot while the live site hydrates underneath */}
-            <div
-              className={`absolute inset-0 transition-opacity duration-500 ${
-                isLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
-              }`}
-              aria-hidden={isLoaded}
-            >
-              <EditorialImage
-                src={fallbackImage.src}
-                alt={fallbackImage.alt}
-                fallbackTitle={title}
-                priority={priority || isHero}
-                fit="cover"
-                className="h-full w-full"
-                imgClassName="h-full w-full object-cover object-top"
-              />
-              <div className="absolute right-2.5 bottom-2.5 rounded bg-[#141413]/80 px-2 py-0.5 text-[10px] font-mono tracking-[0.04em] text-white/90 backdrop-blur-sm">
-                Loading live frame
-              </div>
+            <div className="flex items-center gap-2 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white/90 dark:bg-[#161615]/90 px-3.5 py-1.5 shadow-2xs">
+              <span className="h-2 w-2 rounded-full bg-[#1A1A1A] dark:bg-[#F0F0EE] animate-pulse" />
+              <span className="text-[11px] font-mono tracking-[0.04em] text-[#1A1A1A] dark:text-[#F0F0EE]">
+                Loading live preview · {displayHost}
+              </span>
             </div>
-
-            {/* Real Scaled Live Website Iframe */}
-            {shouldMountIframe && cacheBustToken && (
-              <iframe
-                key={`${url}-${reloadCount}-${viewportMode}`}
-                src={iframeSrc}
-                title={`${title} live website preview`}
-                loading={isHero ? 'eager' : 'lazy'}
-                referrerPolicy="no-referrer"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-                onLoad={() => setIsLoaded(true)}
-                style={{
-                  width: `${metrics.iframeWidth}px`,
-                  height: `${metrics.iframeHeight}px`,
-                  transform: `scale(${metrics.scale})`,
-                  transformOrigin: 'top left',
-                }}
-                className={`absolute top-0 left-0 border-0 bg-white transition-opacity duration-500 ${
-                  isLoaded ? 'opacity-100' : 'opacity-0'
-                } ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
-              />
-            )}
-
-            {/* Card Click Overlay (active only when locked so clicking opens Case Study cleanly) */}
-            {!isHero && !interactive && href && (
-              <Link
-                href={href}
-                aria-label={`View ${title} case study`}
-                className="absolute inset-0 z-10 flex items-end justify-end p-3 bg-transparent transition-colors duration-300 group-hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1A1A1A] dark:focus-visible:ring-[#F0F0EE]"
-              >
-                <span className="inline-flex items-center gap-1 rounded-md bg-[#111110]/85 px-2.5 py-1 text-[10.5px] font-medium text-white opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 backdrop-blur-sm">
-                  <span>Case Study</span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                </span>
-              </Link>
-            )}
           </div>
+
+          {/* Real Scaled Live Website Iframe */}
+          {shouldMountIframe && cacheBustToken && (
+            <iframe
+              key={`${url}-${reloadCount}-${viewportMode}`}
+              src={iframeSrc}
+              title={`${title} live website preview`}
+              loading={isHero ? 'eager' : 'lazy'}
+              referrerPolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+              onLoad={() => setIsLoaded(true)}
+              style={{
+                width: `${metrics.iframeWidth}px`,
+                height: `${metrics.iframeHeight}px`,
+                transform: `scale(${metrics.scale})`,
+                transformOrigin: 'top left',
+              }}
+              className={`absolute top-0 left-0 border-0 bg-white transition-opacity duration-500 ${
+                isLoaded ? 'opacity-100' : 'opacity-0'
+              } ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
+            />
+          )}
+
+          {/* Card Click Overlay (active only when locked so clicking opens Case Study cleanly) */}
+          {!isHero && !interactive && href && (
+            <Link
+              href={href}
+              aria-label={`View ${title} case study`}
+              className="absolute inset-0 z-10 flex items-end justify-end p-3 bg-transparent transition-colors duration-300 group-hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1A1A1A] dark:focus-visible:ring-[#F0F0EE]"
+            >
+              <span className="inline-flex items-center gap-1 rounded-md bg-[#111110]/85 px-2.5 py-1 text-[10.5px] font-medium text-white opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 backdrop-blur-sm">
+                <span>Case Study</span>
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </span>
+            </Link>
+          )}
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={onInspectStatic}
-          aria-label={`Open fullscreen screenshot of ${title}`}
-          className="group relative flex items-center justify-center w-full bg-[#F6F6F5] dark:bg-[#141413] p-4 sm:p-8 lg:p-10 text-left cursor-zoom-in"
-        >
-          <EditorialImage
-            src={fallbackImage.src}
-            alt={fallbackImage.alt}
-            fallbackTitle={title}
-            priority
-            fit="contain"
-            transparentBg
-            className="w-full flex items-center justify-center"
-            imgClassName="w-full h-auto max-h-[600px] object-contain rounded-md border border-black/8 dark:border-white/10"
-          />
-        </button>
-      )}
+      </div>
     </div>
   );
 }

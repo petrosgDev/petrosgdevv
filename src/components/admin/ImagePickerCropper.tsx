@@ -194,7 +194,7 @@ export function ImagePickerCropper({
               type="text"
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="/images/project-aman-pay.png"
+              placeholder="/images/portrait-petros.png"
               className={INPUT_CLASS}
             />
           </Field>

@@ -9,7 +9,7 @@ import {
   getCategoryCounts,
   type CategoryFilter,
 } from '@/lib/portfolioLogic';
-import { EditorialImage } from '@/components/EditorialImage';
+import { LiveSiteFrame } from '@/components/LiveSiteFrame';
 import { ProjectCard } from '@/components/ProjectCard';
 import { Reveal } from '@/components/Reveal';
 
@@ -25,7 +25,7 @@ export function WorkGallery() {
     [PROJECTS, activeCategory, searchQuery]
   );
 
-  const spotlightProject = PROJECTS[0];
+  const spotlightProject = PROJECTS.find((p) => Boolean(p.liveUrl)) ?? PROJECTS[0];
   const isFiltering = activeCategory !== 'All' || searchQuery.trim().length > 0;
 
   const resetFilters = () => {
@@ -42,24 +42,20 @@ export function WorkGallery() {
           className="py-12 border-b border-[#EAEAEA] dark:border-[#222220]"
         >
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-            <Link
-              href={`/work/${spotlightProject.slug}`}
-              aria-label={`Open ${spotlightProject.title} case study`}
-              className="group lg:col-span-7 flex items-center justify-center rounded-xl border border-black/[0.07] dark:border-white/[0.08] bg-[#F6F6F5] dark:bg-[#141413] p-4 sm:p-6 overflow-hidden aspect-[16/10] transition-all duration-300 hover:border-black/15 dark:hover:border-white/20 hover:shadow-[0_12px_32px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)]"
-            >
-              <EditorialImage
-                src={spotlightProject.heroImage.src}
-                alt={spotlightProject.heroImage.alt}
-                fallbackTitle={spotlightProject.title}
-                priority
-                fit="contain"
-                transparentBg
-                className="h-full w-full flex items-center justify-center"
-                imgClassName="max-h-full max-w-full w-auto h-auto rounded-md border border-black/8 dark:border-white/10 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
-              />
-            </Link>
+            {spotlightProject.liveUrl && (
+              <div className="group lg:col-span-7">
+                <LiveSiteFrame
+                  url={spotlightProject.liveUrl}
+                  title={spotlightProject.title}
+                  variant="card"
+                  href={`/work/${spotlightProject.slug}`}
+                  aspectClass="aspect-[16/10]"
+                  priority
+                />
+              </div>
+            )}
 
-            <div className="lg:col-span-5 space-y-4">
+            <div className={`${spotlightProject.liveUrl ? 'lg:col-span-5' : 'lg:col-span-12'} space-y-4`}>
               <p className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
                 Featured Case Study · {spotlightProject.category}
               </p>

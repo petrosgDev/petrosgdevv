@@ -286,7 +286,7 @@ export function buildProjectJsonLd(
     headline: `${project.title} — ${project.subtitle}`,
     description: project.summary || project.subtitle,
     url: projectUrl,
-    image: toAbsoluteAssetUrl(project.heroImage.src, base),
+    image: toAbsoluteAssetUrl(project.heroImage.src || '/og-card/', base),
     author: { '@id': `${base}/#person` },
     creator: { '@id': `${base}/#person` },
     datePublished: `${project.year}-01-01`,

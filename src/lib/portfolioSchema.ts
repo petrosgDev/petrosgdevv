@@ -289,18 +289,17 @@ export function validatePortfolioBundle(input: unknown): PortfolioValidationResu
         : 'Web Applications';
 
       const defaultHero: ProjectImage = {
-        src: '/images/project-aman-pay.png',
+        src: '',
         alt: `${title || 'Project'} preview`,
         caption: title || 'Project preview',
         aspect: 'wide',
       };
-      const heroImage = sanitizeImage(obj.heroImage, defaultHero);
+      const heroImage: ProjectImage = {
+        ...sanitizeImage(obj.heroImage, defaultHero),
+        src: '',
+      };
 
-      const rawGallery = Array.isArray(obj.gallery) ? obj.gallery : [];
-      const gallery = rawGallery
-        .slice(0, 10)
-        .map((img) => sanitizeImage(img, heroImage))
-        .filter((img) => Boolean(img.src));
+      const gallery: ProjectImage[] = [];
 
       const rawLive = cleanText(obj.liveUrl, 500);
       const liveUrl = rawLive ? sanitizeSafeUrl(rawLive) ?? undefined : undefined;
@@ -352,7 +351,7 @@ export function validatePortfolioBundle(input: unknown): PortfolioValidationResu
         ...(architecture.length > 0 ? { architecture } : {}),
         ...(challengesAndSolutions.length > 0 ? { challengesAndSolutions } : {}),
         heroImage,
-        gallery: gallery.length > 0 ? gallery : [heroImage],
+        gallery,
         ...(liveUrl ? { liveUrl } : {}),
         ...(githubUrlVal ? { githubUrl: githubUrlVal } : {}),
       };
