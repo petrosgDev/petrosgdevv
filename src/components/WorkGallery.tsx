@@ -88,7 +88,7 @@ export function WorkGallery() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
-            {/* Spiral / Grid View Switcher */}
+            {/* 3D View / Gallery Switcher */}
             <div
               role="tablist"
               aria-label="Gallery layout view"
@@ -105,7 +105,7 @@ export function WorkGallery() {
                     : 'text-[#666666] dark:text-[#9A9A96] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE]'
                 }`}
               >
-                3D Spiral
+                3D View
               </button>
               <button
                 type="button"
@@ -118,7 +118,7 @@ export function WorkGallery() {
                     : 'text-[#666666] dark:text-[#9A9A96] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE]'
                 }`}
               >
-                Grid
+                Gallery
               </button>
             </div>
 

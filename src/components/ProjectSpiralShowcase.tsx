@@ -500,8 +500,8 @@ export function ProjectSpiralShowcase({
           No live web deployments in this filter
         </h2>
         <p className="mx-auto max-w-[52ch] text-[13px] text-[#666666] dark:text-[#9A9A96]">
-          The 3D spiral renders live interactive websites directly from their deployed URLs. Switch
-          to List view to inspect desktop and mobile engineering case studies.
+          The 3D view renders live interactive websites directly from their deployed URLs. Switch to
+          Gallery to inspect desktop and mobile engineering case studies.
         </p>
         {showModeToggle && (
           <button
@@ -509,7 +509,7 @@ export function ProjectSpiralShowcase({
             onClick={() => handleModeSwitch('list')}
             className="inline-flex h-10 items-center gap-2 rounded-full bg-[#1A1A1A] dark:bg-[#F0F0EE] px-5 text-[12px] font-medium text-white dark:text-[#0A0A0A] hover:opacity-85 transition-opacity cursor-pointer"
           >
-            <span>Switch to List View</span>
+            <span>Switch to Gallery</span>
           </button>
         )}
       </section>
@@ -576,7 +576,7 @@ export function ProjectSpiralShowcase({
               <span className="tabular-nums">{yearRange}</span>
             </div>
 
-            {/* Center Segmented Mode Toggle (Spiral | List) */}
+            {/* Center Segmented Mode Toggle (3D View | Gallery) */}
             {showModeToggle && (
               <div
                 role="tablist"
@@ -591,7 +591,7 @@ export function ProjectSpiralShowcase({
                   onClick={() => handleModeSwitch('spiral')}
                   className="inline-flex h-8 items-center justify-center rounded-full bg-[#1A1A1A] dark:bg-[#F0F0EE] px-4 text-[12px] font-medium text-white dark:text-[#0A0A0A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Spiral
+                  3D View
                 </button>
                 <button
                   type="button"
@@ -601,7 +601,7 @@ export function ProjectSpiralShowcase({
                   onClick={() => handleModeSwitch('list')}
                   className="inline-flex h-8 items-center justify-center rounded-full px-4 text-[12px] font-medium text-[#555553] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  List
+                  Gallery
                 </button>
               </div>
             )}
@@ -857,7 +857,7 @@ export function ProjectSpiralShowcase({
                     onClick={() => handleModeSwitch('spiral')}
                     className="inline-flex h-8 items-center justify-center rounded-full px-4 text-[12px] font-medium text-[#555553] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Spiral
+                    3D View
                   </button>
                   <button
                     type="button"
@@ -866,7 +866,7 @@ export function ProjectSpiralShowcase({
                     onClick={() => handleModeSwitch('list')}
                     className="inline-flex h-8 items-center justify-center rounded-full bg-[#1A1A1A] dark:bg-[#F0F0EE] px-4 text-[12px] font-medium text-white dark:text-[#0A0A0A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    List
+                    Gallery
                   </button>
                 </div>
               )}
