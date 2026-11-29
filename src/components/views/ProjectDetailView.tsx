@@ -116,10 +116,11 @@ export function ProjectDetailView({ slug }: ProjectDetailViewProps) {
         </dl>
       </header>
 
-      {/* Live Website Frame */}
+      {/* Live Website Frame or Restored Native App Preview */}
       <ProjectHeroPreview
         title={project.title}
         liveUrl={project.liveUrl}
+        heroImage={project.heroImage}
       />
 
       {/* Structured Case Study Sections */}

@@ -288,24 +288,30 @@ export function validatePortfolioBundle(input: unknown): PortfolioValidationResu
         ? (rawCategory as ProjectCategory)
         : 'Web Applications';
 
+      const rawLive = cleanText(obj.liveUrl, 500);
+      const liveUrl = rawLive ? sanitizeSafeUrl(rawLive) ?? undefined : undefined;
+      if (rawLive && !liveUrl) {
+        errors.push(`Project "${title || slug}" has an invalid Live URL.`);
+      }
+
       const defaultHero: ProjectImage = {
         src: '',
         alt: `${title || 'Project'} preview`,
         caption: title || 'Project preview',
         aspect: 'wide',
       };
-      const heroImage: ProjectImage = {
-        ...sanitizeImage(obj.heroImage, defaultHero),
-        src: '',
-      };
+      const sanitizedHero = sanitizeImage(obj.heroImage, defaultHero);
+      const heroImage: ProjectImage = liveUrl
+        ? { ...sanitizedHero, src: '' }
+        : sanitizedHero;
 
-      const gallery: ProjectImage[] = [];
-
-      const rawLive = cleanText(obj.liveUrl, 500);
-      const liveUrl = rawLive ? sanitizeSafeUrl(rawLive) ?? undefined : undefined;
-      if (rawLive && !liveUrl) {
-        errors.push(`Project "${title || slug}" has an invalid Live URL.`);
-      }
+      const rawGallery = Array.isArray(obj.gallery) ? obj.gallery : [];
+      const gallery: ProjectImage[] = liveUrl
+        ? []
+        : rawGallery
+            .slice(0, 8)
+            .map((entry) => sanitizeImage(entry, defaultHero))
+            .filter((img) => Boolean(img.src));
 
       const rawGithub = cleanText(obj.githubUrl, 500);
       const githubUrlVal = rawGithub ? sanitizeSafeUrl(rawGithub) ?? undefined : undefined;

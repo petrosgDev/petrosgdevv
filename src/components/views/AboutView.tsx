@@ -46,9 +46,9 @@ export function AboutView() {
           </p>
           <p className="text-[13px] sm:text-[13.5px] leading-[1.8] text-[#666666] dark:text-[#9A9A96] max-w-[54ch]">
             Based in <em className="italic">{SITE_PROFILE.location}</em>, I work across the
-            stack—shipping production web platforms in Next.js and Node.js, cross-platform mobile
-            interfaces in Flutter and React Native, and foundational computer science desktop
-            applications in Java and C++.
+            stack—crafting high-impact interactive 3D websites with Three.js and WebGL, production
+            full-stack web platforms in Next.js and Node.js, cross-platform mobile interfaces in
+            Flutter and React Native, and desktop applications in Java and C++.
           </p>
 
           <div className="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3">

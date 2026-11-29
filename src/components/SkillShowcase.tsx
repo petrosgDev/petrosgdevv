@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { Box } from 'lucide-react';
 import { FaJava } from 'react-icons/fa6';
 import {
   SiCplusplus,
@@ -8,9 +9,11 @@ import {
   SiExpo,
   SiExpress,
   SiFlutter,
+  SiFramer,
   SiGit,
   SiGithub,
   SiGithubactions,
+  SiGreensock,
   SiHtml5,
   SiJavascript,
   SiMysql,
@@ -25,8 +28,10 @@ import {
   SiSpringboot,
   SiSwiper,
   SiTailwindcss,
+  SiThreedotjs,
   SiTypescript,
   SiVercel,
+  SiWebgl,
   SiWhatsapp,
 } from 'react-icons/si';
 import type { SkillCategory } from '@/data/portfolio';
@@ -51,6 +56,11 @@ const TECH_LOGOS: Record<string, TechLogoMeta> = {
   Flutter: { icon: SiFlutter, colorClass: 'text-[#02569B] dark:text-[#54C5F8]' },
   'React Native (Expo)': { icon: SiExpo, colorClass: 'text-[#111110] dark:text-[#F5F5F3]' },
   'Swiper.js': { icon: SiSwiper, colorClass: 'text-[#6332F6] dark:text-[#8B5CF6]' },
+  'Three.js': { icon: SiThreedotjs, colorClass: 'text-[#111110] dark:text-[#F5F5F3]' },
+  WebGL: { icon: SiWebgl, colorClass: 'text-[#990000] dark:text-[#E55353]' },
+  'Interactive 3D UI': { icon: Box, colorClass: 'text-[#1A1A1A] dark:text-[#F0F0EE]' },
+  'Framer Motion': { icon: SiFramer, colorClass: 'text-[#0055FF] dark:text-[#4D88FF]' },
+  GSAP: { icon: SiGreensock, colorClass: 'text-[#88CE02]' },
   'Node.js': { icon: SiNodedotjs, colorClass: 'text-[#339933] dark:text-[#52B852]' },
   Express: { icon: SiExpress, colorClass: 'text-[#1A1A1A] dark:text-[#F0F0EE]' },
   'Spring Boot': { icon: SiSpringboot, colorClass: 'text-[#6DB33F]' },

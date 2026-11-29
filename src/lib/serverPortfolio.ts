@@ -1,5 +1,6 @@
 import firebaseConfig from '../../firebase-applet-config.json';
 import type { PortfolioBundle } from '@/data/portfolio';
+import { normalizePortfolioWithDefaults } from '@/lib/portfolioDefaults';
 import { validatePortfolioBundle } from '@/lib/portfolioSchema';
 
 export interface PublishedPortfolioSnapshot {
@@ -87,7 +88,7 @@ export async function getPublishedPortfolioServer(): Promise<PublishedPortfolioS
     }
 
     return {
-      data: validated.data,
+      data: normalizePortfolioWithDefaults(validated.data),
       updatedAt: typeof decoded.updatedAt === 'string' ? decoded.updatedAt : null,
       isCustomized: true,
     };

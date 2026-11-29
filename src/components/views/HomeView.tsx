@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { usePortfolio } from '@/components/PortfolioContext';
+import { getFeaturedProjects } from '@/lib/portfolioLogic';
 import { EditorialImage } from '@/components/EditorialImage';
 import { ExperienceShowcase } from '@/components/ExperienceShowcase';
 import { ProjectSpiralShowcase } from '@/components/ProjectSpiralShowcase';
@@ -13,6 +14,7 @@ import { TelegramBlogPreview } from '@/components/TelegramBlogPreview';
 export function HomeView() {
   const { data } = usePortfolio();
   const { EXPERIENCES, PROJECTS, SITE_PROFILE, SKILL_CATEGORIES } = data;
+  const featuredProjects = getFeaturedProjects(PROJECTS);
 
   return (
     <div>
@@ -53,11 +55,15 @@ export function HomeView() {
               </strong>{' '}
               and{' '}
               <strong className="font-semibold text-[#1A1A1A] dark:text-white">AI developer</strong>{' '}
-              based in <em className="italic">{SITE_PROFILE.location}</em>. I build{' '}
+              based in <em className="italic">{SITE_PROFILE.location}</em>. Experienced in crafting{' '}
+              <strong className="font-semibold text-[#1A1A1A] dark:text-white">
+                interactive 3D websites
+              </strong>{' '}
+              and{' '}
               <strong className="font-semibold text-[#1A1A1A] dark:text-white">
                 full-stack applications
-              </strong>{' '}
-              and practical, scalable digital products through clean code and thoughtful design.{' '}
+              </strong>
+              , I build practical, scalable digital products through clean code and refined motion.{' '}
               <a
                 href="/api/resume/"
                 target="_blank"
@@ -129,11 +135,13 @@ export function HomeView() {
         </div>
       </section>
 
-      {/* 2. Featured Projects — 3D Looping Live-URL Spiral Showcase (with List view toggle) */}
+      {/* 2. Featured Projects — 3D Looping Live-URL Spiral Showcase (with restored classic List view) */}
       <ProjectSpiralShowcase
         projects={PROJECTS}
+        listProjects={featuredProjects}
         sectionIndex="01"
         heading="Selected Works"
+        listHeading="Featured Projects"
         yearRange="2025 — 2026"
         totalProjectsCount={PROJECTS.length}
         showAllProjectsLink
@@ -159,9 +167,10 @@ export function HomeView() {
                   {SITE_PROFILE.heroIntro}
                 </p>
                 <p className="text-[13px] sm:text-[13.5px] leading-[1.8] text-[#666666] dark:text-[#9A9A96] max-w-[64ch]">
-                  Across full-stack Next.js platforms, mobile applications, and native Java and C++
-                  systems, my focus stays consistent: understand the real workflow first, structure
-                  the architecture cleanly, and deliver calm interfaces people enjoy using.
+                  Across interactive 3D websites, full-stack Next.js platforms, mobile applications,
+                  and native Java and C++ systems, my focus stays consistent: understand the real
+                  workflow first, engineer fluid spatial and backend architecture cleanly, and
+                  deliver polished interfaces people enjoy using.
                 </p>
               </div>
             </div>
@@ -187,8 +196,8 @@ export function HomeView() {
               </div>
               <div className="lg:col-span-7 flex items-end">
                 <p className="text-[13px] leading-relaxed text-[#666666] dark:text-[#9A9A96] max-w-[58ch]">
-                  Technologies verified across live deployments, academic software engineering
-                  systems, and public repositories.
+                  Technologies verified across interactive 3D web experiences, live full-stack
+                  deployments, academic software engineering systems, and public repositories.
                 </p>
               </div>
             </div>

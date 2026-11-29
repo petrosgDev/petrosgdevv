@@ -34,7 +34,15 @@ test('portfolio contains all 9 verified projects with unique slugs', () => {
   assert.ok(ramanCaffe);
   assert.equal(ramanCaffe.liveUrl, 'https://raman-caffe.vercel.app/');
   assert.equal(ramanCaffe.heroImage.src, '');
-  assert.ok(PROJECTS.every((p) => p.heroImage.src === '' && p.gallery.length === 0));
+
+  const liveProjects = PROJECTS.filter((p) => Boolean(p.liveUrl));
+  const nonDeployedProjects = PROJECTS.filter((p) => !p.liveUrl);
+  assert.equal(liveProjects.length, 6);
+  assert.equal(nonDeployedProjects.length, 3);
+  assert.ok(liveProjects.every((p) => p.heroImage.src === '' && p.gallery.length === 0));
+  assert.equal(getProjectBySlug(PROJECTS, 'nexus-campus-services')?.heroImage.src, '/images/project-ncs.jpg');
+  assert.equal(getProjectBySlug(PROJECTS, 'myapp')?.heroImage.src, '/images/project-myapp.png');
+  assert.equal(getProjectBySlug(PROJECTS, 'banking-system')?.heroImage.src, '/images/project-banking-system.png');
 });
 
 test('filterProjects filters accurately by category and search query', () => {
@@ -507,6 +515,49 @@ test('SEO metadata config, canonical URL resolver, and Schema.org JSON-LD suppor
   );
   assert.equal(isAiCrawlerUserAgent('Google-Site-Verification/1.0'), false);
 });
+
+test('normalizePortfolioWithDefaults backfills 3D Web skills and interests on legacy snapshots while preserving custom copy', async () => {
+  const { normalizePortfolioWithDefaults } = await import('./portfolioDefaults');
+  const { getDefaultPortfolioBundle } = await import('../data/portfolio');
+  const defaults = getDefaultPortfolioBundle();
+
+  // Simulate an older Firestore snapshot without 3d-web skills or 3D interest
+  const legacyBundle = {
+    ...defaults,
+    SITE_PROFILE: {
+      ...defaults.SITE_PROFILE,
+      heroIntro:
+        "I'm Petros Geto, a software engineer building full-stack applications and AI-powered solutions. I turn ideas into functional, scalable digital products through clean code, thoughtful design, and engineering-driven problem solving.",
+    },
+    SKILL_CATEGORIES: defaults.SKILL_CATEGORIES.filter((cat) => cat.id !== '3d-web'),
+    TECHNICAL_INTERESTS: defaults.TECHNICAL_INTERESTS.filter(
+      (interest) => !/3d/i.test(interest.title)
+    ),
+  };
+
+  const upgraded = normalizePortfolioWithDefaults(legacyBundle);
+  assert.ok(
+    upgraded.SKILL_CATEGORIES.some((cat) => cat.id === '3d-web'),
+    'Expected 3D Web & Motion category to be backfilled'
+  );
+  assert.ok(
+    upgraded.TECHNICAL_INTERESTS.some((interest) => /3d/i.test(interest.title)),
+    'Expected Interactive 3D Websites interest to be backfilled'
+  );
+  assert.match(upgraded.SITE_PROFILE.heroIntro, /3D/i);
+
+  // Custom owner edits to heroIntro must never be overwritten
+  const customBundle = {
+    ...upgraded,
+    SITE_PROFILE: {
+      ...upgraded.SITE_PROFILE,
+      heroIntro: 'Custom owner bio authored in CMS.',
+    },
+  };
+  const preserved = normalizePortfolioWithDefaults(customBundle);
+  assert.equal(preserved.SITE_PROFILE.heroIntro, 'Custom owner bio authored in CMS.');
+});
+
 
 
 

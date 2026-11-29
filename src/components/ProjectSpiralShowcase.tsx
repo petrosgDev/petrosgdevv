@@ -27,14 +27,17 @@ import {
   wrapSignedDelta,
 } from '@/lib/spiralShowcase';
 import { SpiralLiveCard } from '@/components/SpiralLiveCard';
-import { LiveSiteFrame } from '@/components/LiveSiteFrame';
+import { ProjectCard } from '@/components/ProjectCard';
+import { Reveal } from '@/components/Reveal';
 
 type ViewMode = 'spiral' | 'list';
 
 interface ProjectSpiralShowcaseProps {
   projects: readonly ProjectItem[];
+  listProjects?: readonly ProjectItem[];
   sectionIndex?: string;
   heading?: string;
+  listHeading?: string;
   yearRange?: string;
   totalProjectsCount?: number;
   showAllProjectsLink?: boolean;
@@ -46,8 +49,10 @@ interface ProjectSpiralShowcaseProps {
 
 export function ProjectSpiralShowcase({
   projects,
+  listProjects,
   sectionIndex = '01',
   heading = 'Selected Works',
+  listHeading = 'Featured Projects',
   yearRange = '2025 — 2026',
   totalProjectsCount,
   showAllProjectsLink = false,
@@ -478,6 +483,8 @@ export function ProjectSpiralShowcase({
 
   const activeProject = liveProjects[activeProjectIdx] ?? liveProjects[0];
   const displayTotalCount = totalProjectsCount ?? projects.length;
+  const resolvedListProjects =
+    listProjects && listProjects.length > 0 ? listProjects : projects;
 
   // Empty fallback if no projects have live URLs (e.g., filtered to Desktop/Mobile on /work)
   if (liveProjects.length === 0) {
@@ -554,17 +561,6 @@ export function ProjectSpiralShowcase({
           isInteractive ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
         }`}
       >
-        {/* Architectural 76px Radial-Masked Grid Background (matching reference aesthetic) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-70 dark:opacity-55 [mask-image:radial-gradient(72%_72%_at_50%_50%,black_30%,transparent_100%)]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(161,161,170,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(161,161,170,0.22) 1px, transparent 1px)',
-            backgroundSize: '76px 76px',
-          }}
-        />
-
         {/* Top Editorial Overlay Bar inside 3D Stage */}
         <div
           className={`pointer-events-none absolute inset-x-0 z-40 mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 md:px-10 ${
@@ -690,7 +686,7 @@ export function ProjectSpiralShowcase({
               }`}
             >
               {/* Left: Editorial Index + Italic Title + Open Live CTA (inspired by reference bottom-left HUD) */}
-              <div className="pointer-events-auto flex flex-col gap-1.5 min-w-0 max-w-[680px] rounded-2xl bg-white/82 dark:bg-[#0A0A0A]/82 px-4 py-3 backdrop-blur-md border border-black/[0.06] dark:border-white/[0.08] sm:border-transparent sm:bg-transparent sm:dark:bg-transparent sm:backdrop-blur-none sm:p-0">
+              <div className="pointer-events-auto flex flex-col gap-1.5 min-w-0 max-w-[680px] rounded-2xl bg-white/82 dark:bg-[#0A0A0A]/82 px-4 py-3 backdrop-blur-md border border-black/[0.06] dark:border-white/[0.08] sm:border-transparent sm:dark:border-transparent sm:bg-transparent sm:dark:bg-transparent sm:backdrop-blur-none sm:p-0">
                 <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
                   <span
                     data-testid="spiral-active-index"
@@ -712,7 +708,7 @@ export function ProjectSpiralShowcase({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Open ${activeProject.title} live website in a new tab`}
-                    className="inline-flex items-center gap-1 font-mono text-[11.5px] font-bold tracking-[0.14em] uppercase text-[#D9531E] dark:text-[#FB7A3C] hover:opacity-75 transition-opacity whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 font-mono text-[11.5px] font-semibold tracking-[0.14em] uppercase text-[#1A1A1A] dark:text-white underline underline-offset-4 decoration-[#1A1A1A]/35 dark:decoration-white/45 hover:opacity-70 transition-opacity whitespace-nowrap shrink-0"
                   >
                     <span>OPEN</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -743,9 +739,9 @@ export function ProjectSpiralShowcase({
                         ? `Lock ${activeProject.title} live preview`
                         : `Interact directly with ${activeProject.title} live website`
                     }
-                    className={`inline-flex items-center gap-1 font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex items-center gap-1 font-medium transition-opacity whitespace-nowrap cursor-pointer ${
                       isInteractive
-                        ? 'text-[#D9531E] dark:text-[#FB7A3C]'
+                        ? 'text-[#1A1A1A] dark:text-white underline underline-offset-4'
                         : 'text-[#1A1A1A] dark:text-[#F0F0EE] hover:opacity-65'
                     }`}
                   >
@@ -834,16 +830,16 @@ export function ProjectSpiralShowcase({
           )}
       </div>
 
-      {/* Editorial List View (clean monochrome index with live previews) */}
+      {/* Restored Classic Asymmetric Editorial Gallery (Normal List View) */}
       {viewMode === 'list' && (
-        <div className="mx-auto max-w-[1200px] px-5 py-14 md:px-10 md:py-20">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between pb-10 border-b border-[#EAEAEA] dark:border-[#222220]">
+        <div className="mx-auto max-w-[1200px] px-6 py-16 md:px-10 md:py-24">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-10 border-b border-[#EAEAEA] dark:border-[#222220]">
             <div className="space-y-1.5">
               <p className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                {sectionIndex}. {heading} · {yearRange}
+                {sectionIndex}. {heading}
               </p>
               <h2 className="font-display text-[28px] sm:text-[34px] font-bold uppercase tracking-tight text-[#1A1A1A] dark:text-[#F0F0EE]">
-                Live Web Deployments
+                {listHeading}
               </h2>
             </div>
 
@@ -887,74 +883,47 @@ export function ProjectSpiralShowcase({
             </div>
           </div>
 
-          <ul className="divide-y divide-[#EAEAEA] dark:divide-[#222220]">
-            {liveProjects.map((project, idx) => (
-              <li
-                key={project.id}
-                className="group py-8 md:py-9 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center transition-colors"
-              >
-                <div className="lg:col-span-7 flex flex-col gap-2.5">
-                  <div className="flex items-center gap-3 text-[11.5px] text-[#666666] dark:text-[#9A9A96]">
-                    <span className="font-mono font-semibold tabular-nums text-[#1A1A1A] dark:text-[#F0F0EE]">
-                      {formatEditorialIndex(idx)}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{project.category}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">{project.year}</span>
-                  </div>
+          <div
+            data-testid="classic-list-grid"
+            className="mt-12 grid grid-cols-1 gap-x-10 gap-y-14 lg:grid-cols-12"
+          >
+            {resolvedListProjects.map((project, index) => {
+              const pairIndex = Math.floor(index / 2);
+              const isFirstInPair = index % 2 === 0;
+              const isWide =
+                resolvedListProjects.length >= 4
+                  ? pairIndex % 2 === 0
+                    ? isFirstInPair
+                    : !isFirstInPair
+                  : false;
 
-                  <h3 className="font-display text-[26px] sm:text-[32px] font-bold uppercase tracking-tight leading-none text-[#1A1A1A] dark:text-[#F0F0EE] group-hover:translate-x-1.5 transition-transform duration-200">
-                    <Link href={`/work/${project.slug}`} className="hover:opacity-75">
-                      {project.title}
-                    </Link>
-                  </h3>
+              const colSpanClass =
+                resolvedListProjects.length === 1
+                  ? 'lg:col-span-8'
+                  : resolvedListProjects.length < 4
+                  ? 'lg:col-span-6'
+                  : isWide
+                  ? 'lg:col-span-7'
+                  : 'lg:col-span-5';
 
-                  <p className="text-[13px] leading-[1.7] text-[#666666] dark:text-[#9A9A96] max-w-[58ch]">
-                    {project.summary}
-                  </p>
+              const aspectClass =
+                project.heroImage.aspect === 'portrait'
+                  ? 'aspect-[4/3]'
+                  : isWide
+                  ? 'aspect-[16/10]'
+                  : 'aspect-[4/3] lg:aspect-[5/4]';
 
-                  <p className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                    {project.technologies.join(' / ')}
-                  </p>
-
-                  <div className="pt-2 flex flex-wrap items-center gap-5 text-[12px]">
-                    <Link
-                      href={`/work/${project.slug}`}
-                      className="inline-flex items-center gap-1 font-medium text-[#1A1A1A] dark:text-[#F0F0EE] underline underline-offset-4 hover:opacity-65 transition-opacity whitespace-nowrap"
-                    >
-                      <span>Case Study</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[11.5px] font-semibold uppercase tracking-[0.1em] text-[#D9531E] dark:text-[#FB7A3C] hover:opacity-75 transition-opacity whitespace-nowrap"
-                      >
-                        <span>Open Live</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                {project.liveUrl && (
-                  <div className="lg:col-span-5">
-                    <LiveSiteFrame
-                      url={project.liveUrl}
-                      title={project.title}
-                      variant="card"
-                      href={`/work/${project.slug}`}
-                      aspectClass="aspect-[16/10]"
-                    />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+              return (
+                <Reveal key={project.id} delay={index * 0.04} className={colSpanClass}>
+                  <ProjectCard
+                    project={project}
+                    aspectClass={aspectClass}
+                    priority={index < 2}
+                  />
+                </Reveal>
+              );
+            })}
+          </div>
         </div>
       )}
     </section>

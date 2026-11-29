@@ -12,6 +12,7 @@ import React, {
 } from 'react';
 import type { PortfolioBundle } from '@/data/portfolio';
 import { getDefaultPortfolioBundle } from '@/data/portfolio';
+import { normalizePortfolioWithDefaults } from '@/lib/portfolioDefaults';
 import { validatePortfolioBundle } from '@/lib/portfolioSchema';
 import type { PublishedPortfolioSnapshot } from '@/lib/serverPortfolio';
 import {
@@ -23,8 +24,9 @@ import {
 const LEGACY_CACHE_KEYS = [
   'petros_portfolio_snapshot_v1',
   'petros_portfolio_snapshot_v2',
+  'petros_portfolio_snapshot_v3',
 ] as const;
-const PORTFOLIO_CACHE_KEY = 'petros_portfolio_snapshot_v3';
+const PORTFOLIO_CACHE_KEY = 'petros_portfolio_snapshot_v4';
 
 interface PortfolioContextValue {
   data: PortfolioBundle;
@@ -41,25 +43,7 @@ interface PortfolioContextValue {
 const PortfolioContext = createContext<PortfolioContextValue | null>(null);
 
 function normalizeWithDefaults(raw: PortfolioBundle): PortfolioBundle {
-  const defaults = getDefaultPortfolioBundle();
-  const projects = (Array.isArray(raw.PROJECTS) ? raw.PROJECTS : defaults.PROJECTS).map(
-    (project) => ({
-      ...project,
-      heroImage: {
-        ...project.heroImage,
-        src: '',
-      },
-      gallery: [],
-    })
-  );
-  return {
-    ...defaults,
-    ...raw,
-    PROJECTS: projects,
-    THEME_TOKENS: raw.THEME_TOKENS ?? defaults.THEME_TOKENS,
-    SEO_SETTINGS: raw.SEO_SETTINGS ?? defaults.SEO_SETTINGS,
-    BLOG_SETTINGS: raw.BLOG_SETTINGS ?? defaults.BLOG_SETTINGS,
-  };
+  return normalizePortfolioWithDefaults(raw);
 }
 
 function bundleSignature(bundle: PortfolioBundle): string {
