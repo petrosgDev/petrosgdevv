@@ -3,10 +3,9 @@
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { usePortfolio } from '@/components/PortfolioContext';
-import { getFeaturedProjects } from '@/lib/portfolioLogic';
 import { EditorialImage } from '@/components/EditorialImage';
 import { ExperienceShowcase } from '@/components/ExperienceShowcase';
-import { ProjectCard } from '@/components/ProjectCard';
+import { ProjectSpiralShowcase } from '@/components/ProjectSpiralShowcase';
 import { Reveal } from '@/components/Reveal';
 import { SkillShowcase } from '@/components/SkillShowcase';
 import { TelegramBlogPreview } from '@/components/TelegramBlogPreview';
@@ -14,7 +13,6 @@ import { TelegramBlogPreview } from '@/components/TelegramBlogPreview';
 export function HomeView() {
   const { data } = usePortfolio();
   const { EXPERIENCES, PROJECTS, SITE_PROFILE, SKILL_CATEGORIES } = data;
-  const featuredProjects = getFeaturedProjects(PROJECTS);
 
   return (
     <div>
@@ -131,51 +129,16 @@ export function HomeView() {
         </div>
       </section>
 
-      {/* 2. Featured Projects — Clean Asymmetric Editorial Gallery */}
-      <section className="border-t border-[#EAEAEA] dark:border-[#222220]">
-        <div className="mx-auto max-w-[1200px] px-6 py-16 md:px-10 md:py-24">
-          <Reveal>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-10 border-b border-[#EAEAEA] dark:border-[#222220]">
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                  01. Selected Works
-                </p>
-                <h2 className="font-display text-[28px] sm:text-[34px] font-bold uppercase tracking-tight text-[#1A1A1A] dark:text-[#F0F0EE]">
-                  Featured Projects
-                </h2>
-              </div>
-              <Link
-                href="/work"
-                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#1A1A1A] dark:text-[#F0F0EE] underline underline-offset-4 hover:opacity-65 transition-opacity whitespace-nowrap"
-              >
-                <span>View all {PROJECTS.length} projects</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </Reveal>
-
-          <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-14 lg:grid-cols-12">
-            {featuredProjects.map((project, index) => {
-              const colSpanClass =
-                index === 0 || index === 3 ? 'lg:col-span-7' : 'lg:col-span-5';
-              const aspectClass =
-                index === 0 || index === 3
-                  ? 'aspect-[16/10]'
-                  : 'aspect-[4/3] lg:aspect-[5/4]';
-
-              return (
-                <Reveal key={project.id} delay={index * 0.04} className={colSpanClass}>
-                  <ProjectCard
-                    project={project}
-                    aspectClass={aspectClass}
-                    priority={index < 2}
-                  />
-                </Reveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* 2. Featured Projects — 3D Looping Live-URL Spiral Showcase (with List view toggle) */}
+      <ProjectSpiralShowcase
+        projects={PROJECTS}
+        sectionIndex="01"
+        heading="Selected Works"
+        yearRange="2025 — 2026"
+        totalProjectsCount={PROJECTS.length}
+        showAllProjectsLink
+        enableScrollRunway
+      />
 
       {/* 3. About Introduction */}
       <section className="border-t border-[#EAEAEA] dark:border-[#222220] bg-[#FAFAFA] dark:bg-[#111110]">
