@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { PROJECTS } from '@/data/portfolio';
 import { PROJECT_SLUGS } from '@/data/portfolioVault';
 import { getProjectBySlug } from '@/lib/portfolioLogic';
@@ -21,7 +22,9 @@ export async function generateMetadata({
   params,
 }: ProjectDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProjectBySlug(PROJECTS, slug);
+  const resolvedSlug =
+    slug === 'wende-dubai-interior-design' ? 'luxury-interior-design' : slug;
+  const project = getProjectBySlug(PROJECTS, resolvedSlug);
 
   if (!project) {
     return {
@@ -73,6 +76,9 @@ export async function generateMetadata({
 
 export default async function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const { slug } = await params;
+  if (slug === 'wende-dubai-interior-design') {
+    redirect('/work/luxury-interior-design/');
+  }
   const project = getProjectBySlug(PROJECTS, slug);
   const projectJsonLd = project ? buildSafeJsonLdString(buildProjectJsonLd(project)) : null;
 

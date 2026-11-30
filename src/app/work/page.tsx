@@ -6,7 +6,7 @@ import { buildSafeJsonLdString, buildWorkCollectionJsonLd } from '@/lib/seo';
 export const metadata: Metadata = {
   title: 'Projects & Work',
   description:
-    'Explore software engineering case studies by Petros Geto — Aman Pay, Event Hub, LOCK IN, Ethio Massage, Wende Dubai, Raman Caffe, and native Java & C++ systems.',
+    'Explore software engineering case studies by Petros Geto — Aman Pay, Event Hub, LOCK IN, Ethio Massage, Luxury Interior & Finishing, Raman Caffe, and native Java & C++ systems.',
   alternates: {
     canonical: '/work/',
   },

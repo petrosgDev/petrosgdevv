@@ -16,32 +16,43 @@ const LEGACY_HERO_INTRO =
 export function normalizePortfolioWithDefaults(raw: PortfolioBundle): PortfolioBundle {
   const defaults = getDefaultPortfolioBundle();
   const defaultBySlug = new Map(defaults.PROJECTS.map((p) => [p.slug, p]));
+  const luxuryDefault = defaultBySlug.get('luxury-interior-design');
 
   const projects = (Array.isArray(raw.PROJECTS) ? raw.PROJECTS : defaults.PROJECTS).map(
     (project) => {
-      const hasLiveUrl = Boolean(project.liveUrl && project.liveUrl.trim().length > 0);
+      const isLegacyWende =
+        project.id === 'wende-dubai-interior-design' ||
+        project.slug === 'wende-dubai-interior-design' ||
+        /wende-dubai-interiordesign\.vercel\.app/i.test(project.liveUrl ?? '');
+
+      const sourceProject =
+        isLegacyWende && luxuryDefault
+          ? (JSON.parse(JSON.stringify(luxuryDefault)) as typeof project)
+          : project;
+
+      const hasLiveUrl = Boolean(sourceProject.liveUrl && sourceProject.liveUrl.trim().length > 0);
       if (hasLiveUrl) {
         return {
-          ...project,
+          ...sourceProject,
           heroImage: {
-            ...project.heroImage,
+            ...sourceProject.heroImage,
             src: '',
           },
           gallery: [],
         };
       }
 
-      const fallback = defaultBySlug.get(project.slug);
-      const resolvedSrc = project.heroImage?.src?.trim() || fallback?.heroImage?.src || '';
+      const fallback = defaultBySlug.get(sourceProject.slug);
+      const resolvedSrc = sourceProject.heroImage?.src?.trim() || fallback?.heroImage?.src || '';
       const resolvedGallery =
-        Array.isArray(project.gallery) && project.gallery.length > 0
-          ? project.gallery
+        Array.isArray(sourceProject.gallery) && sourceProject.gallery.length > 0
+          ? sourceProject.gallery
           : fallback?.gallery ?? [];
 
       return {
-        ...project,
+        ...sourceProject,
         heroImage: {
-          ...project.heroImage,
+          ...sourceProject.heroImage,
           src: resolvedSrc,
         },
         gallery: resolvedGallery,

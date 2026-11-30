@@ -35,6 +35,11 @@ test('portfolio contains all 9 verified projects with unique slugs', () => {
   assert.equal(ramanCaffe.liveUrl, 'https://raman-caffe.vercel.app/');
   assert.equal(ramanCaffe.heroImage.src, '');
 
+  const luxuryInterior = getProjectBySlug(PROJECTS, 'luxury-interior-design');
+  assert.ok(luxuryInterior);
+  assert.equal(luxuryInterior.liveUrl, 'https://luxury-interior-design-lime.vercel.app/');
+  assert.equal(getProjectBySlug(PROJECTS, 'wende-dubai-interior-design'), undefined);
+
   const liveProjects = PROJECTS.filter((p) => Boolean(p.liveUrl));
   const nonDeployedProjects = PROJECTS.filter((p) => !p.liveUrl);
   assert.equal(liveProjects.length, 6);
@@ -147,7 +152,7 @@ test('EXPERIENCES dataset covers INSA 5th Round Summer Camp, education, and skil
   assert.match(insa.role, /web\s*&\s*app development/i);
   assert.match(insa.summary, /5th round/i);
 
-  const projectNames = ['Aman Pay', 'EventHub', 'Ethio Massage', 'Raman Caffe', 'Wende Dubai', 'Nexus Campus'];
+  const projectNames = ['Aman Pay', 'EventHub', 'Ethio Massage', 'Raman Caffe', 'Luxury Interior', 'Nexus Campus'];
   for (const item of EXPERIENCES) {
     assert.ok(item.organization.length > 0);
     assert.ok(item.role.length > 0);
@@ -545,6 +550,30 @@ test('normalizePortfolioWithDefaults backfills 3D Web skills and interests on le
     'Expected Interactive 3D Websites interest to be backfilled'
   );
   assert.match(upgraded.SITE_PROFILE.heroIntro, /3D/i);
+
+  // Legacy Firestore snapshots still holding Wende Dubai must automatically upgrade to Luxury Interior & Finishing
+  const legacyWendeBundle = {
+    ...defaults,
+    PROJECTS: defaults.PROJECTS.map((project) =>
+      project.slug === 'luxury-interior-design'
+        ? {
+            ...project,
+            id: 'wende-dubai-interior-design',
+            slug: 'wende-dubai-interior-design',
+            title: 'Wende Dubai Interior Design',
+            liveUrl: 'https://wende-dubai-interiordesign.vercel.app/',
+          }
+        : project
+    ),
+  };
+  const migrated = normalizePortfolioWithDefaults(legacyWendeBundle);
+  const upgradedLuxury = migrated.PROJECTS.find((p) => p.slug === 'luxury-interior-design');
+  assert.ok(upgradedLuxury, 'Expected legacy Wende entry to upgrade to luxury-interior-design');
+  assert.equal(upgradedLuxury.liveUrl, 'https://luxury-interior-design-lime.vercel.app/');
+  assert.equal(
+    migrated.PROJECTS.some((p) => p.slug === 'wende-dubai-interior-design'),
+    false
+  );
 
   // Custom owner edits to heroIntro must never be overwritten
   const customBundle = {

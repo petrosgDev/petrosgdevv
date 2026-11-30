@@ -202,8 +202,9 @@ const QUERY_SYNONYMS: Record<string, readonly string[]> = {
   fitness: ['lock', 'workout', 'pwa'],
   workout: ['lock', 'pwa'],
   habit: ['lock', 'pwa'],
-  interior: ['wende', 'dubai', 'swiper'],
-  luxury: ['wende', 'dubai'],
+  interior: ['luxury', 'interior', 'finishing', 'three.js', '3d'],
+  luxury: ['luxury', 'interior', 'finishing', 'three.js', '3d'],
+  finishing: ['luxury', 'interior', 'mep', '3d'],
   coffee: ['raman', 'caffe'],
   cafe: ['raman', 'caffe'],
   desktop: ['nexus', 'banking', 'javafx', 'qt', 'c++', 'java'],
@@ -783,17 +784,17 @@ function buildRoleFitSection(
       lines: [
         `Frontend & Product UI Fit:`,
         `• Modern Web Stack: Next.js (App Router), React, TypeScript, Tailwind CSS, semantic HTML5/CSS3, light/dark theming, and accessible motion.`,
-        `• Verified Work: Clean monochrome engineering across ${SITE_PROFILE.brand}, interactive hospitality interfaces like Wende Dubai Interior Design & Raman Caffe, plus full-stack dashboards (Aman Pay, Event Hub).`,
+        `• Verified Work: Clean monochrome engineering across ${SITE_PROFILE.brand}, interactive 3D and hospitality interfaces like Luxury Interior & Finishing & Raman Caffe, plus full-stack dashboards (Aman Pay, Event Hub).`,
       ],
       links: [
         { label: 'Aman Pay', href: '/work/aman-pay/' },
-        { label: 'Wende Dubai', href: '/work/wende-dubai-interior-design/' },
+        { label: 'Luxury Interior & Finishing', href: '/work/luxury-interior-design/' },
         { label: 'LOCK IN', href: '/work/lock-in/' },
       ],
       followUps: [
         'Show his live website demos',
         'Can he handle backend APIs too?',
-        'Tell me about Wende Dubai Interior Design',
+        'Tell me about Luxury Interior & Finishing',
       ],
     };
   }
