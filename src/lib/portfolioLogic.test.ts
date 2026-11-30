@@ -595,16 +595,66 @@ test('normalizePortfolioWithDefaults backfills 3D Web skills and interests on le
     assert.equal(project.heroImage.src, `/images/projects/${project.slug}.jpg`);
   }
 
-  // Custom owner edits to heroIntro must never be overwritten
+  // Deleted legacy /images/project-*.png paths on live projects automatically upgrade to verified screenshots
+  const legacyImageBundle = {
+    ...defaults,
+    PROJECTS: defaults.PROJECTS.map((project) =>
+      project.slug === 'aman-pay'
+        ? { ...project, heroImage: { ...project.heroImage, src: '/images/project-aman-pay.png' } }
+        : project.slug === 'raman-caffe'
+        ? {
+            ...project,
+            heroImage: { ...project.heroImage, src: '/images/project-raman-caffe.png' },
+            summary:
+              'An editorial dining and coffee-house website celebrating Ethiopian highland hospitality, clay-pot Jebena Bunna, culinary menus, and table reservations.',
+          }
+        : project
+    ),
+  };
+  const fixedImages = normalizePortfolioWithDefaults(legacyImageBundle);
+  assert.equal(
+    fixedImages.PROJECTS.find((p) => p.slug === 'aman-pay')?.heroImage.src,
+    '/images/projects/aman-pay.jpg'
+  );
+  const fixedRaman = fixedImages.PROJECTS.find((p) => p.slug === 'raman-caffe');
+  assert.equal(fixedRaman?.heroImage.src, '/images/projects/raman-caffe.jpg');
+  assert.equal(
+    fixedRaman?.summary,
+    defaults.PROJECTS.find((p) => p.slug === 'raman-caffe')?.summary
+  );
+
+  // Custom owner edits to heroIntro and project overview must never be overwritten
   const customBundle = {
     ...upgraded,
     SITE_PROFILE: {
       ...upgraded.SITE_PROFILE,
       heroIntro: 'Custom owner bio authored in CMS.',
     },
+    PROJECTS: upgraded.PROJECTS.map((project) =>
+      project.slug === 'aman-pay'
+        ? { ...project, overview: 'Custom CMS overview for Aman Pay.' }
+        : project.slug === 'event-hub'
+        ? {
+            ...project,
+            overview: 'EventHub DBU centralizes workshops, seminars, and verbose legacy copy.',
+            architecture: ['Legacy verbose architecture'],
+          }
+        : project
+    ),
   };
   const preserved = normalizePortfolioWithDefaults(customBundle);
   assert.equal(preserved.SITE_PROFILE.heroIntro, 'Custom owner bio authored in CMS.');
+  assert.equal(
+    preserved.PROJECTS.find((p) => p.slug === 'aman-pay')?.overview,
+    'Custom CMS overview for Aman Pay.'
+  );
+  const upgradedEventHub = preserved.PROJECTS.find((p) => p.slug === 'event-hub');
+  assert.ok(upgradedEventHub);
+  assert.equal(
+    upgradedEventHub.overview,
+    defaults.PROJECTS.find((p) => p.slug === 'event-hub')?.overview
+  );
+  assert.equal(upgradedEventHub.architecture, undefined);
 });
 
 

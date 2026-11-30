@@ -660,7 +660,7 @@ export function ProjectSpiralShowcase({
                   onClick={() => handleModeSwitch('spiral')}
                   className="inline-flex h-8 items-center justify-center rounded-full bg-[#1A1A1A] dark:bg-[#F0F0EE] px-4 text-[12px] font-medium text-white dark:text-[#0A0A0A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  3D View
+                  Spiral
                 </button>
                 <button
                   type="button"
@@ -892,7 +892,7 @@ export function ProjectSpiralShowcase({
                     onClick={() => handleModeSwitch('spiral')}
                     className="inline-flex h-8 items-center justify-center rounded-full px-4 text-[12px] font-medium text-[#555553] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    3D View
+                    Spiral
                   </button>
                   <button
                     type="button"

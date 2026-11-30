@@ -182,7 +182,28 @@ test('buildPortfolioSystemPrompt includes strict off-topic rules, slugs, and gro
   assert.match(prompt, /Petros Geto/);
   assert.match(prompt, /\[slug: aman-pay\]/);
   assert.match(prompt, /STRICT SCOPE & OFF-TOPIC POLICY/);
-  assert.match(prompt, /Architecture:/);
-  assert.match(prompt, /Challenge Solved:/);
+  assert.match(prompt, /Overview:/);
+  assert.match(prompt, /Problem:/);
+  assert.match(prompt, /Highlights:/);
+  assert.doesNotMatch(prompt, /\.\. Overview:/);
   assert.match(prompt, /Never invent employers/);
+
+  // Optional architecture and challenge fields serialize cleanly when present
+  const enrichedBundle = {
+    ...bundle,
+    PROJECTS: bundle.PROJECTS.map((p, idx) =>
+      idx === 0
+        ? {
+            ...p,
+            architecture: ['Next.js App Router + PostgreSQL'],
+            challengesAndSolutions: [
+              { challenge: 'Escrow atomicity', solution: 'Transactional ledger states' },
+            ],
+          }
+        : p
+    ),
+  };
+  const enrichedPrompt = buildPortfolioSystemPrompt(enrichedBundle);
+  assert.match(enrichedPrompt, /Architecture:/);
+  assert.match(enrichedPrompt, /Challenge Solved:/);
 });

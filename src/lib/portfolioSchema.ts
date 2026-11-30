@@ -300,10 +300,7 @@ export function validatePortfolioBundle(input: unknown): PortfolioValidationResu
         caption: title || 'Project preview',
         aspect: 'wide',
       };
-      const sanitizedHero = sanitizeImage(obj.heroImage, defaultHero);
-      const heroImage: ProjectImage = liveUrl
-        ? { ...sanitizedHero, src: '' }
-        : sanitizedHero;
+      const heroImage: ProjectImage = sanitizeImage(obj.heroImage, defaultHero);
 
       const rawGallery = Array.isArray(obj.gallery) ? obj.gallery : [];
       const gallery: ProjectImage[] = liveUrl

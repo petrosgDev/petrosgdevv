@@ -123,175 +123,74 @@ export function ProjectDetailView({ slug }: ProjectDetailViewProps) {
         heroImage={project.heroImage}
       />
 
-      {/* Structured Case Study Sections */}
+      {/* Streamlined Case Study Sections */}
       <div className="divide-y divide-[#EAEAEA] dark:divide-[#222220] border-y border-[#EAEAEA] dark:border-[#222220]">
         <Reveal>
-          <section className="py-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <section className="py-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="lg:col-span-4">
-              <h2 className="font-display text-[22px] font-bold uppercase text-[#1A1A1A] dark:text-[#F0F0EE]">
-                Overview &amp; Problem
+              <h2 className="font-display text-[20px] font-bold uppercase tracking-tight text-[#1A1A1A] dark:text-[#F0F0EE]">
+                Overview
               </h2>
             </div>
-            <div className="lg:col-span-8 space-y-5">
-              <div className="space-y-1.5">
-                <h3 className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                  Project Overview
-                </h3>
-                <p className="text-[13.5px] sm:text-[14px] leading-[1.8] text-[#1A1A1A] dark:text-[#F0F0EE] max-w-[65ch]">
-                  {project.overview}
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <h3 className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                  Problem Statement
-                </h3>
-                <p className="text-[13.5px] leading-[1.8] text-[#666666] dark:text-[#9A9A96] max-w-[65ch]">
+            <div className="lg:col-span-8 space-y-3">
+              <p className="text-[14px] leading-[1.75] text-[#1A1A1A] dark:text-[#F0F0EE] max-w-[60ch]">
+                {project.overview}
+              </p>
+              {project.problemStatement && (
+                <p className="text-[13px] leading-[1.7] text-[#666666] dark:text-[#9A9A96] max-w-[60ch]">
                   {project.problemStatement}
                 </p>
-              </div>
+              )}
             </div>
           </section>
         </Reveal>
 
-        <Reveal>
-          <section className="py-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <h2 className="font-display text-[22px] font-bold uppercase text-[#1A1A1A] dark:text-[#F0F0EE]">
-                Objectives &amp; Role
-              </h2>
-            </div>
-            <div className="lg:col-span-8 space-y-6">
-              <div className="space-y-2.5">
-                <h3 className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                  Project Objectives
-                </h3>
-                <ul className="space-y-2.5">
-                  {project.objectives.map((objective, idx) => (
+        {project.keyFeatures.length > 0 && (
+          <Reveal>
+            <section className="py-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <h2 className="font-display text-[20px] font-bold uppercase tracking-tight text-[#1A1A1A] dark:text-[#F0F0EE]">
+                  Highlights
+                </h2>
+              </div>
+              <div className="lg:col-span-8">
+                <ul className="space-y-2">
+                  {project.keyFeatures.slice(0, 4).map((feature, idx) => (
                     <li
-                      key={objective}
-                      className="grid grid-cols-[22px_1fr] gap-2.5 text-[13.5px] leading-[1.75] text-[#1A1A1A] dark:text-[#F0F0EE]"
+                      key={feature}
+                      className="grid grid-cols-[22px_1fr] gap-2.5 text-[13.5px] leading-[1.65] text-[#1A1A1A] dark:text-[#F0F0EE]"
                     >
                       <span className="font-mono text-[11px] pt-1 text-[#666666] dark:text-[#9A9A96] tabular-nums">
                         0{idx + 1}
                       </span>
-                      <span>{objective}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="space-y-1.5 pt-4 border-t border-[#EAEAEA] dark:border-[#222220]">
-                <h3 className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                  My Role &amp; Contribution
-                </h3>
-                <p className="text-[13.5px] leading-[1.8] text-[#666666] dark:text-[#9A9A96] max-w-[65ch]">
-                  {project.contribution}
-                </p>
-              </div>
-            </div>
-          </section>
-        </Reveal>
-
-        <Reveal>
-          <section className="py-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <h2 className="font-display text-[22px] font-bold uppercase text-[#1A1A1A] dark:text-[#F0F0EE]">
-                Key Features &amp; Stack
-              </h2>
-            </div>
-            <div className="lg:col-span-8 space-y-6">
-              <div className="space-y-2.5">
-                <h3 className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                  Implemented Capabilities
-                </h3>
-                <ul className="space-y-2.5">
-                  {project.keyFeatures.map((feature) => (
-                    <li
-                      key={feature}
-                      className="flex items-start gap-2.5 text-[13.5px] leading-[1.75] text-[#1A1A1A] dark:text-[#F0F0EE]"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mt-2.5 h-[1px] w-2.5 shrink-0 bg-[#1A1A1A] dark:bg-[#F0F0EE]"
-                      />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
               </div>
+            </section>
+          </Reveal>
+        )}
 
-              <div className="space-y-1.5 pt-4 border-t border-[#EAEAEA] dark:border-[#222220]">
-                <h3 className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                  Technologies Used
-                </h3>
-                <p className="text-[12.5px] font-mono text-[#1A1A1A] dark:text-[#F0F0EE]">
-                  {project.technologies.join(' · ')}
+        <Reveal>
+          <section className="py-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <h2 className="font-display text-[20px] font-bold uppercase tracking-tight text-[#1A1A1A] dark:text-[#F0F0EE]">
+                Role &amp; Stack
+              </h2>
+            </div>
+            <div className="lg:col-span-8 space-y-3">
+              {project.contribution && (
+                <p className="text-[13.5px] leading-[1.7] text-[#666666] dark:text-[#9A9A96] max-w-[60ch]">
+                  {project.contribution}
                 </p>
-              </div>
+              )}
+              <p className="text-[12px] font-mono text-[#1A1A1A] dark:text-[#F0F0EE]">
+                {project.technologies.join(' · ')}
+              </p>
             </div>
           </section>
         </Reveal>
-
-        {project.architecture && project.architecture.length > 0 && (
-          <Reveal>
-            <section className="py-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-4">
-                <h2 className="font-display text-[22px] font-bold uppercase text-[#1A1A1A] dark:text-[#F0F0EE]">
-                  Architecture &amp; Workflow
-                </h2>
-              </div>
-              <div className="lg:col-span-8">
-                <ul className="space-y-2.5">
-                  {project.architecture.map((item, idx) => (
-                    <li
-                      key={item}
-                      className="grid grid-cols-[22px_1fr] gap-2.5 text-[13.5px] leading-[1.75]"
-                    >
-                      <span className="font-mono text-[11px] pt-1 text-[#666666] dark:text-[#9A9A96] tabular-nums">
-                        0{idx + 1}
-                      </span>
-                      <span className="text-[#1A1A1A] dark:text-[#F0F0EE]">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
-          </Reveal>
-        )}
-
-        {project.challengesAndSolutions && project.challengesAndSolutions.length > 0 && (
-          <Reveal>
-            <section className="py-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-4">
-                <h2 className="font-display text-[22px] font-bold uppercase text-[#1A1A1A] dark:text-[#F0F0EE]">
-                  Challenges &amp; Solutions
-                </h2>
-              </div>
-              <div className="lg:col-span-8 space-y-5">
-                {project.challengesAndSolutions.map((entry) => (
-                  <div key={entry.challenge} className="space-y-3">
-                    <div>
-                      <h3 className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-                        Challenge
-                      </h3>
-                      <p className="mt-1 text-[13.5px] leading-[1.75] text-[#666666] dark:text-[#9A9A96]">
-                        {entry.challenge}
-                      </p>
-                    </div>
-                    <div>
-                      <h3 className="text-[11px] font-mono text-[#1A1A1A] dark:text-[#F0F0EE]">
-                        Engineering Solution
-                      </h3>
-                      <p className="mt-1 text-[13.5px] leading-[1.75] text-[#1A1A1A] dark:text-[#F0F0EE]">
-                        {entry.solution}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </Reveal>
-        )}
       </div>
 
       {/* Related Projects */}

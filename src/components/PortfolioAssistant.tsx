@@ -2,12 +2,13 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react';
 import {
   AlertCircle,
   ArrowUpRight,
   Check,
   Copy,
-  MessageSquare,
+  MessagesSquare,
   RotateCcw,
   Send,
   X,
@@ -161,6 +162,34 @@ export function PortfolioAssistant() {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const magnetX = useMotionValue(0);
+  const magnetY = useMotionValue(0);
+  const springX = useSpring(magnetX, { stiffness: 320, damping: 22, mass: 0.5 });
+  const springY = useSpring(magnetY, { stiffness: 320, damping: 22, mass: 0.5 });
+
+  const handleTriggerPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    el.style.setProperty('--spot-x', `${x.toFixed(1)}px`);
+    el.style.setProperty('--spot-y', `${y.toFixed(1)}px`);
+    el.style.setProperty('--spot-opacity', '1');
+    const dx = ((x / rect.width) - 0.5) * 9;
+    const dy = ((y / rect.height) - 0.5) * 9;
+    magnetX.set(dx);
+    magnetY.set(dy);
+  };
+
+  const handleTriggerPointerLeave = () => {
+    const el = triggerRef.current;
+    if (!el) return;
+    el.style.setProperty('--spot-opacity', '0');
+    magnetX.set(0);
+    magnetY.set(0);
+  };
 
   useEffect(() => {
     if (open && inputRef.current) {
@@ -299,24 +328,85 @@ export function PortfolioAssistant() {
 
   return (
     <div className="no-print">
-      {/* Compact Monochrome Trigger Button */}
-      {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label={`Ask questions about ${data.SITE_PROFILE.fullName}`}
-          className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 inline-flex h-10 items-center gap-2 rounded-full border border-black/[0.1] dark:border-white/[0.12] bg-[#F5F5F4]/95 dark:bg-[#17191C]/95 px-4 text-[12px] font-medium text-[#1A1A1A] dark:text-[#F0F0EE] shadow-[0_8px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:border-[#1A1A1A] dark:hover:border-[#F0F0EE] transition-colors cursor-pointer"
-        >
-          <MessageSquare className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
-          <span>Ask about {data.SITE_PROFILE.fullName.split(' ')[0]}</span>
-        </button>
-      ) : (
-        <section
-          role="dialog"
-          aria-modal="false"
-          aria-label={`Q&A Assistant for ${data.SITE_PROFILE.fullName}`}
-          className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[412px] max-h-[min(76vh,580px)] flex flex-col rounded-2xl border border-[#EAEAEA] dark:border-[#242422] bg-white dark:bg-[#111110] shadow-[0_24px_60px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.72)] overflow-hidden"
-        >
+      <AnimatePresence mode="wait">
+        {!open ? (
+          <motion.button
+            key="assistant-trigger"
+            ref={triggerRef}
+            type="button"
+            onClick={() => {
+              magnetX.set(0);
+              magnetY.set(0);
+              setOpen(true);
+            }}
+            onPointerMove={handleTriggerPointerMove}
+            onPointerLeave={handleTriggerPointerLeave}
+            initial={{ opacity: 0, y: 16, scale: 0.85 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.85 }}
+            whileHover={{ scale: 1.06 }}
+            whileTap={{ scale: 0.92 }}
+            style={{ x: springX, y: springY }}
+            transition={{ type: 'spring', stiffness: 420, damping: 24, mass: 0.7 }}
+            aria-label={`Ask questions about ${data.SITE_PROFILE.fullName}`}
+            className="group fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/[0.18] dark:border-black/[0.14] bg-[#141413] dark:bg-[#F3F3F0] text-[#F7F7F5] dark:text-[#111110] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_14px_34px_rgba(0,0,0,0.26)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_34px_rgba(0,0,0,0.52)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_20px_44px_rgba(0,0,0,0.34)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_20px_44px_rgba(0,0,0,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1A1A] dark:focus-visible:ring-[#F0F0EE] focus-visible:ring-offset-4 focus-visible:ring-offset-[#FDFCFB] dark:focus-visible:ring-offset-[#0D0E10] transition-shadow duration-300 cursor-pointer"
+          >
+            {/* Precision rotating dashed orbital bezel */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-2 rounded-full border border-dashed border-black/[0.2] dark:border-white/[0.22] scale-95 opacity-80 motion-safe:group-hover:rotate-45 group-hover:scale-105 group-hover:opacity-100 group-hover:border-black/[0.34] dark:group-hover:border-white/[0.38] transition-all duration-500 ease-out"
+            />
+
+            {/* Recessed inner hardware ring */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[4px] rounded-full border border-white/[0.12] dark:border-black/[0.1] group-hover:border-white/[0.24] dark:group-hover:border-black/[0.2] transition-colors duration-300"
+            />
+
+            {/* Clipped inner circular surface for specular spotlight & glass sweep */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+            >
+              <span className="absolute inset-0 rounded-full opacity-[var(--spot-opacity,0)] bg-[radial-gradient(64px_circle_at_var(--spot-x,50%)_var(--spot-y,50%),rgba(255,255,255,0.28),transparent_70%)] dark:bg-[radial-gradient(64px_circle_at_var(--spot-x,50%)_var(--spot-y,50%),rgba(0,0,0,0.14),transparent_70%)] transition-opacity duration-200" />
+              <span className="absolute inset-y-0 -left-full w-full -skew-x-20 bg-gradient-to-r from-transparent via-white/[0.2] dark:via-black/[0.1] to-transparent opacity-0 group-hover:opacity-100 motion-safe:group-hover:translate-x-[260%] transition-all duration-700 ease-out" />
+            </span>
+
+            {/* Floating side caption revealed cleanly on hover or keyboard focus */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-full mr-4 hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white/95 dark:bg-[#17181A]/95 px-3.5 py-1.5 text-[12px] font-medium tracking-[-0.01em] text-[#1A1A1A] dark:text-[#F0F0EE] shadow-[0_10px_28px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.55)] backdrop-blur-xl opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-200 ease-out"
+            >
+              <span>Ask about {data.SITE_PROFILE.fullName.split(' ')[0]}</span>
+            </span>
+
+            {/* Interactive icon morph: dual-dialogue icon at rest, crisp ArrowUpRight on hover */}
+            <span
+              aria-hidden="true"
+              className="relative z-10 inline-flex h-5 w-5 items-center justify-center"
+            >
+              <MessagesSquare
+                className="h-[19px] w-[19px] stroke-[1.85] motion-safe:group-hover:scale-75 group-hover:opacity-0 motion-safe:group-hover:-rotate-12 transition-all duration-200 ease-out"
+                aria-hidden="true"
+              />
+              <ArrowUpRight
+                className="absolute h-[20px] w-[20px] stroke-[2] scale-75 opacity-0 -rotate-12 motion-safe:group-hover:scale-100 group-hover:opacity-100 motion-safe:group-hover:rotate-0 transition-all duration-200 ease-out"
+                aria-hidden="true"
+              />
+            </span>
+          </motion.button>
+        ) : (
+          <motion.section
+            key="assistant-dialog"
+            role="dialog"
+            aria-modal="false"
+            aria-label={`Q&A Assistant for ${data.SITE_PROFILE.fullName}`}
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.75 }}
+            className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[412px] max-h-[min(76vh,580px)] flex flex-col rounded-2xl border border-[#EAEAEA] dark:border-[#242422] bg-white dark:bg-[#111110] shadow-[0_24px_60px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.72)] overflow-hidden"
+          >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#EAEAEA] dark:border-[#222220] px-4 py-3 shrink-0">
             <div className="min-w-0">
@@ -551,8 +641,9 @@ export function PortfolioAssistant() {
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </form>
-        </section>
-      )}
+          </motion.section>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -23,8 +23,10 @@ const LEGACY_CACHE_KEYS = [
   'petros_portfolio_snapshot_v3',
   'petros_portfolio_snapshot_v4',
   'petros_portfolio_snapshot_v5',
+  'petros_portfolio_snapshot_v6',
+  'petros_portfolio_snapshot_v7',
 ] as const;
-const PORTFOLIO_CACHE_KEY = 'petros_portfolio_snapshot_v6';
+const PORTFOLIO_CACHE_KEY = 'petros_portfolio_snapshot_v8';
 
 interface PortfolioContextValue {
   data: PortfolioBundle;

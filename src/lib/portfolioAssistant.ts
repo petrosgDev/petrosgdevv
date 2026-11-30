@@ -448,6 +448,8 @@ export function buildPortfolioSystemPrompt(bundle: PortfolioBundle): string {
   }).join('\n');
 
   const projSummary = PROJECTS.map((p) => {
+    const cleanSubtitle = p.subtitle.replace(/\.+$/, '');
+    const highlights = p.keyFeatures?.length ? ` | Highlights: ${p.keyFeatures.join('; ')}` : '';
     const arch = p.architecture?.length ? ` | Architecture: ${p.architecture.join('; ')}` : '';
     const chall = p.challengesAndSolutions?.length
       ? ` | Challenge Solved: ${p.challengesAndSolutions.map((c) => `${c.challenge} -> ${c.solution}`).join('; ')}`
@@ -455,7 +457,7 @@ export function buildPortfolioSystemPrompt(bundle: PortfolioBundle): string {
     const urls = [p.liveUrl ? `Live: ${p.liveUrl}` : '', p.githubUrl ? `GitHub: ${p.githubUrl}` : '']
       .filter(Boolean)
       .join(', ');
-    return `- [slug: ${p.slug}] ${p.title} (${p.category}, ${p.year}): ${p.subtitle}. Overview: ${p.overview} Problem: ${p.problemStatement} Role (${p.role}): ${p.contribution} [Tech: ${p.technologies.join(', ')}]${arch}${chall}${urls ? ` | Links: ${urls}` : ''}`;
+    return `- [slug: ${p.slug}] ${p.title} (${p.category}, ${p.year}): ${cleanSubtitle}. Overview: ${p.overview} Problem: ${p.problemStatement} Role (${p.role}): ${p.contribution} [Tech: ${p.technologies.join(', ')}]${highlights}${arch}${chall}${urls ? ` | Links: ${urls}` : ''}`;
   }).join('\n');
 
   const skillsSummary = SKILL_CATEGORIES.map(
@@ -1248,12 +1250,16 @@ export function answerPortfolioQuestion(
     const withChallenges = PROJECTS.filter(
       (p) => p.challengesAndSolutions && p.challengesAndSolutions.length > 0
     ).slice(0, 3);
-    const chLines = withChallenges.map((p) => {
-      const c = p.challengesAndSolutions![0];
-      return `• ${p.title}: ${c.challenge} -> ${c.solution}`;
+    const featuredForChallenges =
+      withChallenges.length > 0 ? withChallenges : PROJECTS.slice(0, 3);
+    const chLines = featuredForChallenges.map((p) => {
+      const c = p.challengesAndSolutions?.[0];
+      return c
+        ? `• ${p.title}: ${c.challenge} -> ${c.solution}`
+        : `• ${p.title}: ${p.problemStatement}`;
     });
     sections.push(['Notable Engineering Challenges Solved:', ...chLines].join('\n'));
-    for (const p of withChallenges) {
+    for (const p of featuredForChallenges) {
       collectedLinks.push({ label: p.title, href: `/work/${p.slug}/` });
     }
     collectedFollowUps.push(

@@ -15,6 +15,36 @@ const LEGACY_HERO_INTRO =
  *   category, 3D technical interest, and updated default intro without overwriting
  *   custom edits authored in the CMS.
  */
+const LEGACY_VERBOSE_OVERVIEW_PREFIXES: readonly string[] = [
+  'Aman Pay addresses trust gaps in peer-to-peer',
+  'EventHub DBU centralizes workshops, seminars',
+  'Ethio Massage delivers a calm, hospitality-focused',
+  'Built for Luxury Interior & Finishing serving Addis Ababa',
+  'LOCK IN is a personal fitness, posture, strength',
+  'Raman Cafe translates the warmth of Debre Birhan',
+  'Raman Caffe translates the warmth of Debre Birhan',
+  'Raman Caffe celebrates Ethiopian highland',
+  'Nexus Campus Services (NCS) is a centralized Java',
+  'MyApp brings everyday personal organization into a single',
+  'Developed for the Design and Analysis of Data Structures',
+];
+
+const LEGACY_VERBOSE_SUMMARY_PREFIXES: readonly string[] = [
+  'An editorial dining and coffee-house website celebrating Ethiopian highland hospitality',
+];
+
+function isLegacyVerboseCopy(
+  overview: string | undefined,
+  summary: string | undefined
+): boolean {
+  const trimmedOverview = overview?.trim() ?? '';
+  const trimmedSummary = summary?.trim() ?? '';
+  return (
+    LEGACY_VERBOSE_OVERVIEW_PREFIXES.some((prefix) => trimmedOverview.startsWith(prefix)) ||
+    LEGACY_VERBOSE_SUMMARY_PREFIXES.some((prefix) => trimmedSummary.startsWith(prefix))
+  );
+}
+
 export function normalizePortfolioWithDefaults(raw: PortfolioBundle): PortfolioBundle {
   const defaults = getDefaultPortfolioBundle();
   const defaultBySlug = new Map(defaults.PROJECTS.map((p) => [p.slug, p]));
@@ -33,6 +63,10 @@ export function normalizePortfolioWithDefaults(raw: PortfolioBundle): PortfolioB
           : project;
 
       const fallback = defaultBySlug.get(sourceProject.slug);
+      const shouldUpgradeCopy =
+        Boolean(fallback) && isLegacyVerboseCopy(sourceProject.overview, sourceProject.summary);
+      const copySource = shouldUpgradeCopy && fallback ? fallback : sourceProject;
+
       const hasLiveUrl = Boolean(sourceProject.liveUrl && sourceProject.liveUrl.trim().length > 0);
       const resolvedSrc = hasLiveUrl
         ? resolveProjectScreenshot(
@@ -49,6 +83,14 @@ export function normalizePortfolioWithDefaults(raw: PortfolioBundle): PortfolioB
 
       return {
         ...sourceProject,
+        subtitle: copySource.subtitle,
+        summary: copySource.summary,
+        overview: copySource.overview,
+        problemStatement: copySource.problemStatement,
+        objectives: copySource.objectives,
+        contribution: copySource.contribution,
+        keyFeatures: copySource.keyFeatures,
+        ...(shouldUpgradeCopy ? { architecture: undefined, challengesAndSolutions: undefined } : {}),
         heroImage: {
           ...sourceProject.heroImage,
           src: resolvedSrc,

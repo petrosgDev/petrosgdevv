@@ -12,10 +12,13 @@ export const PROJECT_LIVE_SCREENSHOTS: Readonly<Record<string, string>> = {
   'raman-caffe': '/images/projects/raman-caffe.jpg',
 };
 
+const LEGACY_LIVE_IMAGE_PATTERN = /^\/images\/project-[^/]+\.(png|jpe?g|webp)$/i;
+
 export function resolveProjectScreenshot(slug: string, currentSrc?: string | null): string {
+  const verified = PROJECT_LIVE_SCREENSHOTS[slug];
   const trimmed = currentSrc?.trim();
-  if (trimmed) {
+  if (trimmed && !(verified && LEGACY_LIVE_IMAGE_PATTERN.test(trimmed))) {
     return trimmed;
   }
-  return PROJECT_LIVE_SCREENSHOTS[slug] ?? '';
+  return verified ?? '';
 }
