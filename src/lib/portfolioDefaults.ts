@@ -1,5 +1,6 @@
 import type { PortfolioBundle } from '../data/portfolio';
 import { getDefaultPortfolioBundle } from '../data/portfolio';
+import { resolveProjectScreenshot } from './projectScreenshots';
 
 const LEGACY_HERO_INTRO =
   "I'm Petros Geto, a software engineer building full-stack applications and AI-powered solutions. I turn ideas into functional, scalable digital products through clean code, thoughtful design, and engineering-driven problem solving.";
@@ -7,7 +8,8 @@ const LEGACY_HERO_INTRO =
 /**
  * Normalizes a persisted portfolio bundle (Firestore, disk CMS, or local cache)
  * against current built-in defaults so:
- * - Live-URL projects remain purely live-rendered without stale screenshots.
+ * - Legacy Wende records automatically upgrade to Luxury Interior & Finishing.
+ * - Live-URL projects resolve verified local screenshots for instant, zero-lag rendering.
  * - Non-deployed projects preserve or backfill their verified preview imagery.
  * - Older snapshots automatically receive the newly added 3D Web & Motion skill
  *   category, 3D technical interest, and updated default intro without overwriting
@@ -30,24 +32,20 @@ export function normalizePortfolioWithDefaults(raw: PortfolioBundle): PortfolioB
           ? (JSON.parse(JSON.stringify(luxuryDefault)) as typeof project)
           : project;
 
-      const hasLiveUrl = Boolean(sourceProject.liveUrl && sourceProject.liveUrl.trim().length > 0);
-      if (hasLiveUrl) {
-        return {
-          ...sourceProject,
-          heroImage: {
-            ...sourceProject.heroImage,
-            src: '',
-          },
-          gallery: [],
-        };
-      }
-
       const fallback = defaultBySlug.get(sourceProject.slug);
-      const resolvedSrc = sourceProject.heroImage?.src?.trim() || fallback?.heroImage?.src || '';
-      const resolvedGallery =
-        Array.isArray(sourceProject.gallery) && sourceProject.gallery.length > 0
-          ? sourceProject.gallery
-          : fallback?.gallery ?? [];
+      const hasLiveUrl = Boolean(sourceProject.liveUrl && sourceProject.liveUrl.trim().length > 0);
+      const resolvedSrc = hasLiveUrl
+        ? resolveProjectScreenshot(
+            sourceProject.slug,
+            sourceProject.heroImage?.src || fallback?.heroImage?.src
+          )
+        : sourceProject.heroImage?.src?.trim() || fallback?.heroImage?.src || '';
+
+      const resolvedGallery = hasLiveUrl
+        ? []
+        : Array.isArray(sourceProject.gallery) && sourceProject.gallery.length > 0
+        ? sourceProject.gallery
+        : fallback?.gallery ?? [];
 
       return {
         ...sourceProject,

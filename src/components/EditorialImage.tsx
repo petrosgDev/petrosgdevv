@@ -53,6 +53,7 @@ export function EditorialImage({
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
+        fetchPriority={priority ? 'high' : 'auto'}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
         className={`${

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { isAiCrawlerUserAgent } from '@/lib/dataShield';
 import { ThemeProvider } from '@/components/ThemeContext';
@@ -11,7 +12,11 @@ import { Navbar } from '@/components/Navbar';
 import { SocialRail } from '@/components/SocialRail';
 import { Footer } from '@/components/Footer';
 import { SplashIntro } from '@/components/SplashIntro';
-import { PortfolioAssistant } from '@/components/PortfolioAssistant';
+
+const PortfolioAssistant = dynamic(
+  () => import('@/components/PortfolioAssistant').then((mod) => mod.PortfolioAssistant),
+  { ssr: false }
+);
 
 interface AppShellProps {
   children: React.ReactNode;

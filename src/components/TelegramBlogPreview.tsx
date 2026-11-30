@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Eye } from 'lucide-react';
 import {
   TELEGRAM_CHANNEL_URL,
-  type TelegramFeedPayload,
   type TelegramPost,
 } from '@/lib/telegramParser';
+import { fetchTelegramFeedClient, peekCachedTelegramFeed } from '@/lib/telegramClient';
 import { Reveal } from '@/components/Reveal';
 
 function formatShortDate(iso: string | null): string {
@@ -22,39 +22,77 @@ function formatShortDate(iso: string | null): string {
 }
 
 export function TelegramBlogPreview() {
-  const [channelTitle, setChannelTitle] = useState('Abyssinia Tech');
-  const [posts, setPosts] = useState<TelegramPost[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialCached = peekCachedTelegramFeed();
+  const sectionRef = useRef<HTMLElement>(null);
+  const [channelTitle, setChannelTitle] = useState(
+    initialCached?.channel?.title || 'Abyssinia Tech'
+  );
+  const [posts, setPosts] = useState<TelegramPost[]>(() =>
+    initialCached?.posts ? initialCached.posts.slice(0, 3) : []
+  );
+  const [loading, setLoading] = useState(!initialCached);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let active = true;
-    fetch('/api/telegram/')
-      .then(async (res) => {
-        if (!res.ok) return null;
-        return (await res.json()) as TelegramFeedPayload;
-      })
-      .then((data) => {
-        if (!active || !data) return;
-        if (data.channel?.title) {
-          setChannelTitle(data.channel.title);
+    let started = false;
+
+    const loadFeed = () => {
+      if (started) return;
+      started = true;
+      void fetchTelegramFeedClient()
+        .then((data) => {
+          if (!active || !data) return;
+          if (data.channel?.title) {
+            setChannelTitle(data.channel.title);
+          }
+          setPosts(data.posts.slice(0, 3));
+        })
+        .catch(() => {
+          // Silent fallback — Blog link remains available
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+
+    if (peekCachedTelegramFeed()) {
+      loadFeed();
+      return () => {
+        active = false;
+      };
+    }
+
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      loadFeed();
+      return () => {
+        active = false;
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          loadFeed();
         }
-        setPosts(data.posts.slice(0, 3));
-      })
-      .catch(() => {
-        // Silent fallback — Blog link remains available
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      },
+      { rootMargin: '450px 0px' }
+    );
+    observer.observe(node);
 
     return () => {
       active = false;
+      observer.disconnect();
     };
   }, []);
 
   return (
-    <section className="border-t border-[#EAEAEA] dark:border-[#222220] bg-[#FAFAFA] dark:bg-[#111110]">
+    <section
+      ref={sectionRef}
+      className="border-t border-[#EAEAEA] dark:border-[#222220] bg-[#FAFAFA] dark:bg-[#111110]"
+    >
       <div className="mx-auto max-w-[1200px] px-6 py-16 md:px-10 md:py-24">
         <Reveal>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-10 border-b border-[#EAEAEA] dark:border-[#222220]">
@@ -128,6 +166,8 @@ export function TelegramBlogPreview() {
                       <img
                         src={photo}
                         alt={post.title}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() =>
                           setFailedImages((prev) => ({ ...prev, [post.id]: true }))

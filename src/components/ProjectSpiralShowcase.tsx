@@ -9,8 +9,6 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  Hand,
-  Lock,
   Pause,
   Play,
 } from 'lucide-react';
@@ -31,6 +29,11 @@ import { ProjectCard } from '@/components/ProjectCard';
 import { Reveal } from '@/components/Reveal';
 
 type ViewMode = 'spiral' | 'list';
+
+const GLARE_LEFT =
+  'linear-gradient(105deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.05) 38%, rgba(0,0,0,0.12) 100%)';
+const GLARE_RIGHT =
+  'linear-gradient(255deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.05) 38%, rgba(0,0,0,0.12) 100%)';
 
 interface ProjectSpiralShowcaseProps {
   projects: readonly ProjectItem[];
@@ -73,21 +76,22 @@ export function ProjectSpiralShowcase({
   const [activeProjectIdx, setActiveProjectIdx] = useState(0);
   const [activeSlotIdx, setActiveSlotIdx] = useState(0);
   const [isAutoLoop, setIsAutoLoop] = useState(true);
-  const [isInteractive, setIsInteractive] = useState(false);
   const [stageInView, setStageInView] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  // Build balanced 6-slot helical ring (each of the 6 live URLs mounts once—zero duplicate iframes!)
   const liveProjects = useMemo(
     () => projects.filter((p) => Boolean(p.liveUrl && /^https?:\/\//i.test(p.liveUrl.trim()))),
     [projects]
   );
   const slots = useMemo(() => buildSpiralSlots(projects, 6), [projects]);
 
-  // DOM refs for 60fps imperative 3D compositor-only updates (zero React re-renders or layout mutations)
+  // DOM refs for 60fps compositor-only updates with cached per-slot state (zero redundant style writes)
   const cardElRefs = useRef<Array<HTMLDivElement | null>>([]);
   const glareElRefs = useRef<Array<HTMLDivElement | null>>([]);
   const veilElRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const lastGlareDirRefs = useRef<Array<'left' | 'right' | ''>>([]);
+  const lastVisRefs = useRef<Array<boolean | undefined>>([]);
+  const lastZRefs = useRef<Array<number | undefined>>([]);
   const lastRenderedPosRef = useRef<number>(Number.NaN);
 
   // Continuous physics/scroll refs
@@ -95,20 +99,10 @@ export function ProjectSpiralShowcase({
   const targetPosRef = useRef(0);
   const manualOffsetRef = useRef(0);
   const scrollOffsetRef = useRef(0);
-  const dragStateRef = useRef<{
-    active: boolean;
-    startX: number;
-    startY: number;
-    startManual: number;
-    moved: boolean;
-    lastX: number;
-    lastY: number;
-    velocity: number;
-  }>({
+  const dragStateRef = useRef({
     active: false,
     startX: 0,
     startY: 0,
-    startManual: 0,
     moved: false,
     lastX: 0,
     lastY: 0,
@@ -118,41 +112,82 @@ export function ProjectSpiralShowcase({
   const isHoveringStageRef = useRef(false);
   const pauseAutoUntilRef = useRef(0);
   const isAutoLoopRef = useRef(isAutoLoop);
-  const isInteractiveRef = useRef(isInteractive);
   const reducedMotionRef = useRef(prefersReducedMotion);
   const stageSizeRef = useRef(stageSize);
+  const stageInViewRef = useRef(stageInView);
+  const viewModeRef = useRef(viewMode);
   const lastActiveProjectRef = useRef(0);
   const lastActiveSlotRef = useRef(0);
 
-  // Give visitors a brief 1.2s calm frame on initial entry before gentle ambient drift starts
-  useEffect(() => {
-    pauseAutoUntilRef.current = performance.now() + 1200;
+  // Idle-sleeping rAF scheduler refs
+  const rafIdRef = useRef(0);
+  const resumeTimerRef = useRef<number | null>(null);
+  const lastTickTimeRef = useRef(0);
+  const startLoopRef = useRef<() => void>(() => {});
+
+  const wakeLoop = useCallback(() => {
+    startLoopRef.current();
+  }, []);
+
+  const scheduleAutoResume = useCallback((delayMs: number) => {
+    pauseAutoUntilRef.current = performance.now() + delayMs;
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = window.setTimeout(() => {
+      resumeTimerRef.current = null;
+      startLoopRef.current();
+    }, delayMs + 20);
   }, []);
 
   useEffect(() => {
-    isAutoLoopRef.current = isAutoLoop;
-  }, [isAutoLoop]);
+    scheduleAutoResume(1100);
+    return () => {
+      if (resumeTimerRef.current !== null) {
+        window.clearTimeout(resumeTimerRef.current);
+      }
+    };
+  }, [scheduleAutoResume]);
 
   useEffect(() => {
-    isInteractiveRef.current = isInteractive;
-  }, [isInteractive]);
+    isAutoLoopRef.current = isAutoLoop;
+    if (isAutoLoop) {
+      wakeLoop();
+    }
+  }, [isAutoLoop, wakeLoop]);
 
   useEffect(() => {
     reducedMotionRef.current = prefersReducedMotion;
   }, [prefersReducedMotion]);
 
   useEffect(() => {
-    stageSizeRef.current = stageSize;
-    // Force a clean re-apply when stage dimensions change
-    lastRenderedPosRef.current = Number.NaN;
-  }, [stageSize]);
+    stageInViewRef.current = stageInView;
+    if (stageInView) {
+      wakeLoop();
+    }
+  }, [stageInView, wakeLoop]);
 
-  // Sync external initialMode changes if parent controls it
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+    if (viewMode === 'spiral') {
+      lastRenderedPosRef.current = Number.NaN;
+      lastGlareDirRefs.current = [];
+      lastVisRefs.current = [];
+      lastZRefs.current = [];
+      wakeLoop();
+    }
+  }, [viewMode, wakeLoop]);
+
+  useEffect(() => {
+    stageSizeRef.current = stageSize;
+    lastRenderedPosRef.current = Number.NaN;
+    wakeLoop();
+  }, [stageSize, wakeLoop]);
+
   useEffect(() => {
     setViewMode(initialMode);
   }, [initialMode]);
 
-  // Respect prefers-reduced-motion
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -164,6 +199,7 @@ export function ProjectSpiralShowcase({
 
   // Observe stage dimensions for responsive 3D helix geometry
   useEffect(() => {
+    if (viewMode !== 'spiral') return;
     const node = stageRef.current;
     if (!node) return;
 
@@ -181,7 +217,7 @@ export function ProjectSpiralShowcase({
 
     measure();
     if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', measure);
+      window.addEventListener('resize', measure, { passive: true });
       return () => window.removeEventListener('resize', measure);
     }
 
@@ -190,49 +226,62 @@ export function ProjectSpiralShowcase({
     return () => observer.disconnect();
   }, [viewMode]);
 
-  // Pause rAF loop when section is far off-screen to preserve CPU/battery
+  // Pause animation completely when section is off-screen
   useEffect(() => {
     const node = sectionRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      return;
-    }
+    if (!node || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         setStageInView(entries.some((entry) => entry.isIntersecting));
       },
-      { rootMargin: '250px 0px' }
+      { rootMargin: '200px 0px' }
     );
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
 
-  // Sticky scroll runway listener: natural vertical scroll winds smoothly through the 3D loop
+  // rAF-throttled sticky scroll runway listener
   useEffect(() => {
     if (!enableScrollRunway || viewMode !== 'spiral' || liveProjects.length === 0) {
       scrollOffsetRef.current = 0;
       return;
     }
 
+    let scrollRafId = 0;
+
     const updateFromScroll = () => {
+      scrollRafId = 0;
       const sec = sectionRef.current;
       if (!sec) return;
       const rect = sec.getBoundingClientRect();
       const progress = computeScrollRunwayProgress(rect.top, rect.height, window.innerHeight);
-      scrollOffsetRef.current = progress * Math.max(liveProjects.length, 6) * 1.08;
-      targetPosRef.current = manualOffsetRef.current + scrollOffsetRef.current;
+      const nextScrollOffset = progress * Math.max(liveProjects.length, 6) * 1.08;
+      if (Math.abs(nextScrollOffset - scrollOffsetRef.current) > 0.0001) {
+        scrollOffsetRef.current = nextScrollOffset;
+        targetPosRef.current = manualOffsetRef.current + scrollOffsetRef.current;
+        wakeLoop();
+      }
+    };
+
+    const onScroll = () => {
+      if (scrollRafId !== 0) return;
+      scrollRafId = window.requestAnimationFrame(updateFromScroll);
     };
 
     updateFromScroll();
-    window.addEventListener('scroll', updateFromScroll, { passive: true });
-    window.addEventListener('resize', updateFromScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', updateFromScroll);
-      window.removeEventListener('resize', updateFromScroll);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (scrollRafId !== 0) {
+        window.cancelAnimationFrame(scrollRafId);
+      }
     };
-  }, [enableScrollRunway, viewMode, liveProjects.length]);
+  }, [enableScrollRunway, viewMode, liveProjects.length, wakeLoop]);
 
-  // Apply GPU-pure compositor properties (transform, opacity, zIndex, veil) directly to DOM nodes
+  // Apply GPU-pure compositor properties directly to DOM nodes with zero wasted style writes
   const applyPosesToDom = useCallback(
     (pos: number) => {
       const total = slots.length;
@@ -251,8 +300,16 @@ export function ProjectSpiralShowcase({
 
         el.style.transform = `translate3d(${pose.x}px, ${pose.y}px, ${pose.z}px) rotateY(${pose.rotateY}deg) rotateX(${pose.rotateX}deg) rotateZ(${pose.rotateZ}deg) scale(${pose.scale})`;
         el.style.opacity = String(pose.opacity);
-        el.style.zIndex = String(pose.zIndex);
-        el.style.visibility = pose.isVisible ? 'visible' : 'hidden';
+
+        if (lastZRefs.current[i] !== pose.zIndex) {
+          lastZRefs.current[i] = pose.zIndex;
+          el.style.zIndex = String(pose.zIndex);
+        }
+
+        if (lastVisRefs.current[i] !== pose.isVisible) {
+          lastVisRefs.current[i] = pose.isVisible;
+          el.style.visibility = pose.isVisible ? 'visible' : 'hidden';
+        }
 
         const veil = veilElRefs.current[i];
         if (veil) {
@@ -262,10 +319,10 @@ export function ProjectSpiralShowcase({
         const glare = glareElRefs.current[i];
         if (glare) {
           glare.style.opacity = String(pose.glareOpacity);
-          glare.style.background =
-            pose.glareDirection === 'left'
-              ? 'linear-gradient(105deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.06) 38%, rgba(0,0,0,0.14) 100%)'
-              : 'linear-gradient(255deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.06) 38%, rgba(0,0,0,0.14) 100%)';
+          if (lastGlareDirRefs.current[i] !== pose.glareDirection) {
+            lastGlareDirRefs.current[i] = pose.glareDirection;
+            glare.style.background = pose.glareDirection === 'left' ? GLARE_LEFT : GLARE_RIGHT;
+          }
         }
       }
 
@@ -279,31 +336,26 @@ export function ProjectSpiralShowcase({
       if (nextProject !== lastActiveProjectRef.current) {
         lastActiveProjectRef.current = nextProject;
         setActiveProjectIdx(nextProject);
-        if (isInteractiveRef.current) {
-          setIsInteractive(false);
-        }
       }
     },
     [slots.length, liveProjects.length]
   );
 
-  // Main 60fps requestAnimationFrame smooth spring & continuous auto-loop engine
+  // Idle-sleeping 60fps spring & auto-loop engine (sleeps at 0% CPU when settled & not drifting)
   useEffect(() => {
-    if (viewMode !== 'spiral' || slots.length === 0 || !stageInView) {
-      return;
-    }
-
-    let rafId = 0;
-    let lastTime = performance.now();
-
     const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
+      rafIdRef.current = 0;
+
+      if (viewModeRef.current !== 'spiral' || slots.length === 0 || !stageInViewRef.current) {
+        return;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickTimeRef.current) / 1000));
+      lastTickTimeRef.current = now;
 
       const canAutoDrift =
         isAutoLoopRef.current &&
         !reducedMotionRef.current &&
-        !isInteractiveRef.current &&
         !dragStateRef.current.active &&
         !isHoveringStageRef.current &&
         now >= pauseAutoUntilRef.current;
@@ -315,24 +367,52 @@ export function ProjectSpiralShowcase({
       targetPosRef.current = manualOffsetRef.current + scrollOffsetRef.current;
 
       const diff = targetPosRef.current - currentPosRef.current;
+      let isMoving = false;
+
       if (reducedMotionRef.current || Math.abs(diff) < 0.0002) {
         currentPosRef.current = targetPosRef.current;
       } else {
-        const alpha = 1 - Math.exp(-dt * 8.2);
+        const alpha = 1 - Math.exp(-dt * 8.5);
         currentPosRef.current += diff * alpha;
+        isMoving = true;
       }
 
       applyPosesToDom(currentPosRef.current);
-      rafId = window.requestAnimationFrame(tick);
+
+      if (canAutoDrift || isMoving || dragStateRef.current.active) {
+        rafIdRef.current = window.requestAnimationFrame(tick);
+      }
     };
 
-    lastRenderedPosRef.current = Number.NaN;
-    applyPosesToDom(currentPosRef.current);
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    const startLoop = () => {
+      if (
+        rafIdRef.current !== 0 ||
+        viewModeRef.current !== 'spiral' ||
+        slots.length === 0 ||
+        !stageInViewRef.current
+      ) {
+        return;
+      }
+      lastTickTimeRef.current = performance.now();
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    };
+
+    startLoopRef.current = startLoop;
+
+    if (viewMode === 'spiral' && slots.length > 0 && stageInView) {
+      lastRenderedPosRef.current = Number.NaN;
+      applyPosesToDom(currentPosRef.current);
+      startLoop();
+    }
+
+    return () => {
+      if (rafIdRef.current !== 0) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+    };
   }, [viewMode, slots.length, stageInView, applyPosesToDom]);
 
-  // Toggle continuous auto-loop and snap cleanly to nearest level card when pausing
   const toggleAutoLoop = useCallback(() => {
     setIsAutoLoop((prev) => {
       const next = !prev;
@@ -340,27 +420,30 @@ export function ProjectSpiralShowcase({
         const snapped = Math.round(targetPosRef.current);
         manualOffsetRef.current = snapped - scrollOffsetRef.current;
         targetPosRef.current = snapped;
+      } else {
+        pauseAutoUntilRef.current = 0;
       }
+      wakeLoop();
       return next;
     });
-  }, []);
+  }, [wakeLoop]);
 
-  // Step forward or backward by 1 card in the infinite loop
-  const stepSpiral = useCallback((direction: 1 | -1) => {
-    setIsInteractive(false);
-    pauseAutoUntilRef.current = performance.now() + 4500;
-    const snappedCurrent = Math.round(targetPosRef.current);
-    const desiredTotal = snappedCurrent + direction;
-    manualOffsetRef.current = desiredTotal - scrollOffsetRef.current;
-    targetPosRef.current = desiredTotal;
-  }, []);
+  const stepSpiral = useCallback(
+    (direction: 1 | -1) => {
+      scheduleAutoResume(4500);
+      const snappedCurrent = Math.round(targetPosRef.current);
+      const desiredTotal = snappedCurrent + direction;
+      manualOffsetRef.current = desiredTotal - scrollOffsetRef.current;
+      targetPosRef.current = desiredTotal;
+      wakeLoop();
+    },
+    [scheduleAutoResume, wakeLoop]
+  );
 
-  // Orbit shortest angular path to bring a clicked card to front-center
   const handleSelectCard = useCallback(
     (slotIndex: number) => {
       if (dragStateRef.current.moved) return;
-      setIsInteractive(false);
-      pauseAutoUntilRef.current = performance.now() + 5000;
+      scheduleAutoResume(5000);
       const desiredTotal = computeShortestScrollTarget(
         currentPosRef.current,
         slotIndex,
@@ -368,8 +451,9 @@ export function ProjectSpiralShowcase({
       );
       manualOffsetRef.current = desiredTotal - scrollOffsetRef.current;
       targetPosRef.current = desiredTotal;
+      wakeLoop();
     },
-    [slots.length]
+    [slots.length, scheduleAutoResume, wakeLoop]
   );
 
   const handleOpenCaseStudy = useCallback(
@@ -380,10 +464,7 @@ export function ProjectSpiralShowcase({
     [router]
   );
 
-  // Pointer drag / touch swipe for fluid looping interaction
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (isInteractive) return;
-    // Do not hijack drags starting on interactive controls/links
     const target = event.target as HTMLElement | null;
     if (target?.closest('a, button[data-spiral-control="true"]')) {
       return;
@@ -393,7 +474,6 @@ export function ProjectSpiralShowcase({
       active: true,
       startX: event.clientX,
       startY: event.clientY,
-      startManual: manualOffsetRef.current,
       moved: false,
       lastX: event.clientX,
       lastY: event.clientY,
@@ -403,7 +483,7 @@ export function ProjectSpiralShowcase({
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
-    if (!drag.active || isInteractive) return;
+    if (!drag.active) return;
 
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
@@ -412,13 +492,13 @@ export function ProjectSpiralShowcase({
     }
 
     if (drag.moved) {
-      // Combine vertical & horizontal drag smoothly for intuitive orbital spinning
       const stepDx = event.clientX - drag.lastX;
       const stepDy = event.clientY - drag.lastY;
       const deltaUnits = -(stepDy * 0.0052 + stepDx * 0.0046);
       manualOffsetRef.current += deltaUnits;
       drag.velocity = deltaUnits;
       targetPosRef.current = manualOffsetRef.current + scrollOffsetRef.current;
+      wakeLoop();
     }
 
     drag.lastX = event.clientX;
@@ -433,39 +513,32 @@ export function ProjectSpiralShowcase({
     drag.active = false;
 
     if (wasDragged) {
-      pauseAutoUntilRef.current = performance.now() + 4200;
-      // Add subtle inertia & settle softly onto nearest card
+      scheduleAutoResume(4200);
       const projected = manualOffsetRef.current + scrollOffsetRef.current + drag.velocity * 5.5;
       const snapped = Math.round(projected);
       manualOffsetRef.current = snapped - scrollOffsetRef.current;
       targetPosRef.current = snapped;
+      wakeLoop();
 
-      // Clear moved flag on next tick so subsequent clicks work cleanly
       window.setTimeout(() => {
         dragStateRef.current.moved = false;
       }, 40);
     }
   };
 
-  // Horizontal trackpad wheel / shift-wheel spins the infinite spiral directly without trapping vertical scroll
   const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    if (isInteractive || viewMode !== 'spiral') return;
+    if (viewMode !== 'spiral') return;
     const useHorizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY) * 0.9;
     if (useHorizontal || event.shiftKey) {
       const raw = useHorizontal ? event.deltaX : event.deltaY;
       manualOffsetRef.current += raw * 0.0032;
       targetPosRef.current = manualOffsetRef.current + scrollOffsetRef.current;
-      pauseAutoUntilRef.current = performance.now() + 3500;
+      scheduleAutoResume(3500);
+      wakeLoop();
     }
   };
 
-  // Keyboard navigation on stage
   const handleStageKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape' && isInteractive) {
-      setIsInteractive(false);
-      return;
-    }
-    if (isInteractive) return;
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
       event.preventDefault();
       stepSpiral(1);
@@ -476,7 +549,6 @@ export function ProjectSpiralShowcase({
   };
 
   const handleModeSwitch = (nextMode: ViewMode) => {
-    setIsInteractive(false);
     setViewMode(nextMode);
     onModeChange?.(nextMode);
   };
@@ -486,7 +558,6 @@ export function ProjectSpiralShowcase({
   const resolvedListProjects =
     listProjects && listProjects.length > 0 ? listProjects : projects;
 
-  // Empty fallback if no projects have live URLs (e.g., filtered to Desktop/Mobile on /work)
   if (liveProjects.length === 0) {
     return (
       <section
@@ -494,14 +565,13 @@ export function ProjectSpiralShowcase({
         className="rounded-2xl border border-[#EAEAEA] dark:border-[#222220] px-8 py-16 text-center space-y-3"
       >
         <p className="text-[11px] font-mono text-[#666666] dark:text-[#9A9A96]">
-          3D Live Showcase
+          3D Project Showcase
         </p>
         <h2 className="font-display text-2xl font-bold uppercase text-[#1A1A1A] dark:text-[#F0F0EE]">
           No live web deployments in this filter
         </h2>
         <p className="mx-auto max-w-[52ch] text-[13px] text-[#666666] dark:text-[#9A9A96]">
-          The 3D view renders live interactive websites directly from their deployed URLs. Switch to
-          Gallery to inspect desktop and mobile engineering case studies.
+          Switch to Gallery to inspect desktop and mobile engineering case studies.
         </p>
         {showModeToggle && (
           <button
@@ -520,7 +590,7 @@ export function ProjectSpiralShowcase({
     <section
       ref={sectionRef}
       id="selected-works"
-      aria-label={`${heading} — 3D live website showcase`}
+      aria-label={`${heading} — 3D project showcase`}
       data-testid="project-spiral-showcase"
       data-view-mode={viewMode}
       data-active-project={activeProject?.slug ?? ''}
@@ -530,44 +600,44 @@ export function ProjectSpiralShowcase({
           : 'min-h-0'
       }`}
     >
-      {/* 3D Spiral Stage — kept mounted (visually hidden when in List mode) so toggling Spiral ↔ List is instant with zero iframe reloads */}
-      <div
-        ref={stageRef}
-        tabIndex={viewMode === 'spiral' ? 0 : -1}
-        aria-hidden={viewMode !== 'spiral'}
-        onKeyDown={handleStageKeyDown}
-        onMouseEnter={() => {
-          isHoveringStageRef.current = true;
-          if (!dragStateRef.current.active && !isInteractiveRef.current) {
-            const snapped = Math.round(targetPosRef.current);
-            manualOffsetRef.current = snapped - scrollOffsetRef.current;
-            targetPosRef.current = snapped;
-          }
-        }}
-        onMouseLeave={() => {
-          isHoveringStageRef.current = false;
-          handlePointerUpOrCancel();
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUpOrCancel}
-        onPointerCancel={handlePointerUpOrCancel}
-        onWheel={handleWheel}
-        className={`${viewMode === 'spiral' ? 'block' : 'hidden'} ${
-          enableScrollRunway
-            ? 'sticky top-0 h-[100svh] min-h-[640px]'
-            : 'relative h-[76svh] min-h-[580px] max-h-[820px] rounded-2xl border border-[#EAEAEA] dark:border-[#222220]'
-        } w-full overflow-hidden select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1A1A1A]/30 dark:focus-visible:ring-[#F0F0EE]/30 ${
-          isInteractive ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
-        }`}
-      >
-        {/* Top Editorial Overlay Bar inside 3D Stage */}
+      {/* 3D Image Spiral Stage — unmounted in Gallery mode to free GPU layers */}
+      {viewMode === 'spiral' && (
         <div
-          className={`pointer-events-none absolute inset-x-0 z-40 mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 md:px-10 ${
-            enableScrollRunway ? 'top-[68px] md:top-[84px]' : 'top-5 md:top-6'
-          }`}
+          ref={stageRef}
+          tabIndex={0}
+          onKeyDown={handleStageKeyDown}
+          onMouseEnter={() => {
+            isHoveringStageRef.current = true;
+            if (!dragStateRef.current.active) {
+              const snapped = Math.round(targetPosRef.current);
+              manualOffsetRef.current = snapped - scrollOffsetRef.current;
+              targetPosRef.current = snapped;
+              wakeLoop();
+            }
+          }}
+          onMouseLeave={() => {
+            isHoveringStageRef.current = false;
+            handlePointerUpOrCancel();
+            wakeLoop();
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUpOrCancel}
+          onPointerCancel={handlePointerUpOrCancel}
+          onWheel={handleWheel}
+          style={{ contain: 'layout style paint' }}
+          className={`${
+            enableScrollRunway
+              ? 'sticky top-0 h-[100svh] min-h-[640px]'
+              : 'relative h-[76svh] min-h-[580px] max-h-[820px] rounded-2xl border border-[#EAEAEA] dark:border-[#222220]'
+          } w-full overflow-hidden select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1A1A1A]/30 dark:focus-visible:ring-[#F0F0EE]/30 cursor-grab active:cursor-grabbing`}
         >
-            {/* Left Editorial Kicker */}
+          {/* Top Editorial Overlay Bar inside 3D Stage */}
+          <div
+            className={`pointer-events-none absolute inset-x-0 z-40 mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 md:px-10 ${
+              enableScrollRunway ? 'top-[68px] md:top-[84px]' : 'top-5 md:top-6'
+            }`}
+          >
             <div className="pointer-events-auto hidden sm:flex items-center gap-2 text-[11px] font-mono tracking-[0.12em] text-[#666666] dark:text-[#9A9A96]">
               <span>
                 {sectionIndex}. {heading}
@@ -576,7 +646,6 @@ export function ProjectSpiralShowcase({
               <span className="tabular-nums">{yearRange}</span>
             </div>
 
-            {/* Center Segmented Mode Toggle (3D View | Gallery) */}
             {showModeToggle && (
               <div
                 role="tablist"
@@ -587,7 +656,7 @@ export function ProjectSpiralShowcase({
                   type="button"
                   role="tab"
                   data-spiral-control="true"
-                  aria-selected={viewMode === 'spiral'}
+                  aria-selected
                   onClick={() => handleModeSwitch('spiral')}
                   className="inline-flex h-8 items-center justify-center rounded-full bg-[#1A1A1A] dark:bg-[#F0F0EE] px-4 text-[12px] font-medium text-white dark:text-[#0A0A0A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
@@ -606,7 +675,6 @@ export function ProjectSpiralShowcase({
               </div>
             )}
 
-            {/* Right Action Link */}
             <div className="pointer-events-auto hidden sm:flex items-center gap-4">
               {showAllProjectsLink ? (
                 <Link
@@ -626,7 +694,7 @@ export function ProjectSpiralShowcase({
 
           {/* 3D Perspective Helical Stage */}
           <div
-            aria-label="3D looping spiral of live project websites"
+            aria-label="3D looping showcase of project screenshots"
             className="absolute inset-0 flex items-center justify-center"
             style={{
               perspective: '1380px',
@@ -646,9 +714,6 @@ export function ProjectSpiralShowcase({
                   slots.length
                 );
                 const isFront = slot.slotIndex === activeSlotIdx;
-                // Mount front-facing 5 cards immediately, stagger rear ring cleanly
-                const absInit = Math.abs(initialDelta);
-                const mountDelayMs = absInit <= 2 ? 0 : Math.min(700, Math.round(absInit * 130));
 
                 return (
                   <SpiralLiveCard
@@ -658,9 +723,6 @@ export function ProjectSpiralShowcase({
                     slotIndex={slot.slotIndex}
                     initialPose={initialPose}
                     isActiveFront={isFront}
-                    isInteractive={isInteractive && isFront}
-                    mountDelayMs={mountDelayMs}
-                    shouldLoad={stageInView}
                     cardRef={(el) => {
                       cardElRefs.current[slot.slotIndex] = el;
                     }}
@@ -678,14 +740,13 @@ export function ProjectSpiralShowcase({
             </div>
           </div>
 
-          {/* Bottom Editorial HUD — Active Project Title + OPEN ↗ (Left) & Loop Controls (Right, safely clear of floating assistant) */}
+          {/* Bottom Editorial HUD */}
           {activeProject && (
             <div
               className={`pointer-events-none absolute inset-x-0 bottom-0 z-40 mx-auto flex max-w-[1200px] flex-col gap-3 sm:flex-row sm:items-end sm:justify-between px-5 md:px-10 ${
                 enableScrollRunway ? 'pb-20 md:pb-8 lg:pr-[210px]' : 'pb-5 md:pb-7'
               }`}
             >
-              {/* Left: Editorial Index + Italic Title + Open Live CTA (inspired by reference bottom-left HUD) */}
               <div className="pointer-events-auto flex flex-col gap-1.5 min-w-0 max-w-[680px] rounded-2xl bg-white/82 dark:bg-[#0A0A0A]/82 px-4 py-3 backdrop-blur-md border border-black/[0.06] dark:border-white/[0.08] sm:border-transparent sm:dark:border-transparent sm:bg-transparent sm:dark:bg-transparent sm:backdrop-blur-none sm:p-0">
                 <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
                   <span
@@ -693,7 +754,10 @@ export function ProjectSpiralShowcase({
                     className="font-mono text-[12px] font-semibold tracking-[0.14em] text-[#666666] dark:text-[#9A9A96] tabular-nums shrink-0"
                   >
                     {formatEditorialIndex(activeProjectIdx)}
-                    <span className="opacity-45"> / {formatEditorialIndex(liveProjects.length - 1)}</span>
+                    <span className="opacity-45">
+                      {' '}
+                      / {formatEditorialIndex(liveProjects.length - 1)}
+                    </span>
                   </span>
 
                   <h2
@@ -728,44 +792,14 @@ export function ProjectSpiralShowcase({
                   >
                     Case Study
                   </Link>
-                  <span aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    data-spiral-control="true"
-                    onClick={() => setIsInteractive((prev) => !prev)}
-                    aria-pressed={isInteractive}
-                    aria-label={
-                      isInteractive
-                        ? `Lock ${activeProject.title} live preview`
-                        : `Interact directly with ${activeProject.title} live website`
-                    }
-                    className={`inline-flex items-center gap-1 font-medium transition-opacity whitespace-nowrap cursor-pointer ${
-                      isInteractive
-                        ? 'text-[#1A1A1A] dark:text-white underline underline-offset-4'
-                        : 'text-[#1A1A1A] dark:text-[#F0F0EE] hover:opacity-65'
-                    }`}
-                  >
-                    {isInteractive ? (
-                      <>
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                        <span>Done browsing</span>
-                      </>
-                    ) : (
-                      <>
-                        <Hand className="h-3 w-3" aria-hidden="true" />
-                        <span>Interact live</span>
-                      </>
-                    )}
-                  </button>
                 </div>
               </div>
 
               {/* Right: Infinite Loop Navigation Controls */}
               <div className="pointer-events-auto flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
-                {/* Project Index Quick-Jump Indicators */}
                 <div
                   role="group"
-                  aria-label="Jump to live project"
+                  aria-label="Jump to project"
                   className="hidden md:flex items-center gap-1.5 mr-2"
                 >
                   {liveProjects.map((proj, idx) => {
@@ -793,7 +827,7 @@ export function ProjectSpiralShowcase({
                     type="button"
                     data-spiral-control="true"
                     onClick={() => stepSpiral(-1)}
-                    aria-label="Previous live project"
+                    aria-label="Previous project"
                     className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#1A1A1A] dark:text-[#F0F0EE] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition-all cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -819,7 +853,7 @@ export function ProjectSpiralShowcase({
                     type="button"
                     data-spiral-control="true"
                     onClick={() => stepSpiral(1)}
-                    aria-label="Next live project"
+                    aria-label="Next project"
                     className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#1A1A1A] dark:text-[#F0F0EE] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition-all cursor-pointer"
                   >
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -828,9 +862,10 @@ export function ProjectSpiralShowcase({
               </div>
             </div>
           )}
-      </div>
+        </div>
+      )}
 
-      {/* Restored Classic Asymmetric Editorial Gallery (Normal List View) */}
+      {/* Classic Asymmetric Editorial Gallery View */}
       {viewMode === 'list' && (
         <div className="mx-auto max-w-[1200px] px-6 py-16 md:px-10 md:py-24">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-10 border-b border-[#EAEAEA] dark:border-[#222220]">
@@ -862,7 +897,7 @@ export function ProjectSpiralShowcase({
                   <button
                     type="button"
                     role="tab"
-                    aria-selected={viewMode === 'list'}
+                    aria-selected
                     onClick={() => handleModeSwitch('list')}
                     className="inline-flex h-8 items-center justify-center rounded-full bg-[#1A1A1A] dark:bg-[#F0F0EE] px-4 text-[12px] font-medium text-white dark:text-[#0A0A0A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >

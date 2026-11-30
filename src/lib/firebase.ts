@@ -1,12 +1,13 @@
 'use client';
 
-import { getApp, getApps, initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
+  type Auth,
   type User,
 } from 'firebase/auth';
 import {
@@ -24,6 +25,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -34,16 +36,43 @@ import {
   isAuthorizedAdminIdentity,
   stripUndefinedDeep,
 } from '@/lib/adminAccess';
+import { isFirebaseConfigured } from '@/lib/firebaseConfigCheck';
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+let cachedApp: FirebaseApp | null = null;
+let cachedDb: Firestore | null = null;
+let cachedAuth: Auth | null = null;
+let cachedGoogleProvider: GoogleAuthProvider | null = null;
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+function getFirebaseApp(): FirebaseApp {
+  if (!cachedApp) {
+    cachedApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  }
+  return cachedApp;
+}
 
-const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({
-  prompt: 'select_account',
-});
+function getFirebaseDb(): Firestore {
+  if (!cachedDb) {
+    cachedDb = getFirestore(getFirebaseApp(), firebaseConfig.firestoreDatabaseId);
+  }
+  return cachedDb;
+}
+
+function getFirebaseAuth(): Auth {
+  if (!cachedAuth) {
+    cachedAuth = getAuth(getFirebaseApp());
+  }
+  return cachedAuth;
+}
+
+function getGoogleProvider(): GoogleAuthProvider {
+  if (!cachedGoogleProvider) {
+    cachedGoogleProvider = new GoogleAuthProvider();
+    cachedGoogleProvider.setCustomParameters({
+      prompt: 'select_account',
+    });
+  }
+  return cachedGoogleProvider;
+}
 
 export const PORTFOLIO_COLLECTION = 'portfolio';
 export const PORTFOLIO_DOC_ID = 'published';
@@ -80,16 +109,17 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  const currentUser = cachedAuth?.currentUser ?? null;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
+      userId: currentUser?.uid,
+      email: currentUser?.email,
+      emailVerified: currentUser?.emailVerified,
+      isAnonymous: currentUser?.isAnonymous,
+      tenantId: currentUser?.tenantId,
       providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
+        currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) || [],
@@ -101,14 +131,7 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export function isFirebaseConfigured(): boolean {
-  return (
-    Boolean(firebaseConfig?.apiKey) &&
-    firebaseConfig.apiKey !== 'mock-api-key' &&
-    Boolean(firebaseConfig?.projectId) &&
-    firebaseConfig.projectId !== 'petros-portfolio-mock'
-  );
-}
+export { isFirebaseConfigured };
 
 let connectionTested = false;
 
@@ -118,7 +141,7 @@ export async function testFirestoreConnection(): Promise<void> {
   }
   connectionTested = true;
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await getDocFromServer(doc(getFirebaseDb(), 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
@@ -131,12 +154,12 @@ export function isAuthorizedAdminUser(user: User | null | undefined): boolean {
 }
 
 export async function signInAdminWithGoogle(): Promise<User> {
-  const result = await signInWithPopup(auth, googleProvider);
+  const result = await signInWithPopup(getFirebaseAuth(), getGoogleProvider());
   return result.user;
 }
 
 export async function signOutAdmin(): Promise<void> {
-  await signOut(auth);
+  await signOut(getFirebaseAuth());
 }
 
 export function getFirebaseProjectInfo(): {
@@ -154,16 +177,17 @@ export function getFirebaseProjectInfo(): {
 }
 
 export async function getFirebaseAdminIdToken(): Promise<string | null> {
-  if (!auth.currentUser) return null;
+  const currentUser = getFirebaseAuth().currentUser;
+  if (!currentUser) return null;
   try {
-    return await auth.currentUser.getIdToken();
+    return await currentUser.getIdToken();
   } catch {
     return null;
   }
 }
 
 export function subscribeAdminAuth(callback: (user: User | null) => void): Unsubscribe {
-  return onAuthStateChanged(auth, callback);
+  return onAuthStateChanged(getFirebaseAuth(), callback);
 }
 
 export interface PublishedPortfolioSnapshot {
@@ -203,7 +227,7 @@ export function subscribePublishedPortfolio(
     return () => {};
   }
 
-  const ref = doc(db, PORTFOLIO_COLLECTION, PORTFOLIO_DOC_ID);
+  const ref = doc(getFirebaseDb(), PORTFOLIO_COLLECTION, PORTFOLIO_DOC_ID);
   return onSnapshot(
     ref,
     (snap) => {
@@ -252,7 +276,7 @@ export async function savePublishedPortfolio(
   }
 
   const cleanBundle = stripUndefinedDeep(validated.data);
-  const ref = doc(db, PORTFOLIO_COLLECTION, PORTFOLIO_DOC_ID);
+  const ref = doc(getFirebaseDb(), PORTFOLIO_COLLECTION, PORTFOLIO_DOC_ID);
 
   let exists = false;
   try {
@@ -298,7 +322,7 @@ export async function resetPublishedPortfolio(user: User): Promise<void> {
     throw new Error(`Access denied. Only ${AUTHORIZED_ADMIN_EMAIL} can reset this portfolio.`);
   }
 
-  const ref = doc(db, PORTFOLIO_COLLECTION, PORTFOLIO_DOC_ID);
+  const ref = doc(getFirebaseDb(), PORTFOLIO_COLLECTION, PORTFOLIO_DOC_ID);
   try {
     await deleteDoc(ref);
   } catch (error) {
@@ -328,7 +352,7 @@ export async function sendContactMessageToFirestore(values: {
     throw new Error('Firebase is not configured.');
   }
 
-  await addDoc(collection(db, MESSAGES_COLLECTION), {
+  await addDoc(collection(getFirebaseDb(), MESSAGES_COLLECTION), {
     name: values.name.trim(),
     email: values.email.trim(),
     subject: values.subject.trim(),
@@ -347,7 +371,7 @@ export function subscribeContactMessages(
     return () => {};
   }
 
-  const q = query(collection(db, MESSAGES_COLLECTION), orderBy('createdAt', 'desc'));
+  const q = query(collection(getFirebaseDb(), MESSAGES_COLLECTION), orderBy('createdAt', 'desc'));
   return onSnapshot(
     q,
     (snap) => {
@@ -377,11 +401,11 @@ export async function markContactMessageStatus(
   id: string,
   status: 'read' | 'unread'
 ): Promise<void> {
-  await updateDoc(doc(db, MESSAGES_COLLECTION, id), { status });
+  await updateDoc(doc(getFirebaseDb(), MESSAGES_COLLECTION, id), { status });
 }
 
 export async function deleteContactMessage(id: string): Promise<void> {
-  await deleteDoc(doc(db, MESSAGES_COLLECTION, id));
+  await deleteDoc(doc(getFirebaseDb(), MESSAGES_COLLECTION, id));
 }
 
 export { AUTHORIZED_ADMIN_EMAIL };

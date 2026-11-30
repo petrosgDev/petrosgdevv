@@ -112,12 +112,31 @@ export function Navbar() {
   ];
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 14);
+    let rafId = 0;
+    let lastScrolled = window.scrollY > 14;
+    setScrolled(lastScrolled);
+
+    const checkScroll = () => {
+      rafId = 0;
+      const next = window.scrollY > 14;
+      if (next !== lastScrolled) {
+        lastScrolled = next;
+        setScrolled(next);
+      }
     };
-    onScroll();
+
+    const onScroll = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(checkScroll);
+    };
+
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, []);
 
   useEffect(() => {

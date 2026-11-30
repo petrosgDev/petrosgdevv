@@ -15,19 +15,16 @@ import { getDefaultPortfolioBundle } from '@/data/portfolio';
 import { normalizePortfolioWithDefaults } from '@/lib/portfolioDefaults';
 import { validatePortfolioBundle } from '@/lib/portfolioSchema';
 import type { PublishedPortfolioSnapshot } from '@/lib/serverPortfolio';
-import {
-  isFirebaseConfigured,
-  subscribePublishedPortfolio,
-  testFirestoreConnection,
-} from '@/lib/firebase';
+import { isFirebaseConfigured } from '@/lib/firebaseConfigCheck';
 
 const LEGACY_CACHE_KEYS = [
   'petros_portfolio_snapshot_v1',
   'petros_portfolio_snapshot_v2',
   'petros_portfolio_snapshot_v3',
   'petros_portfolio_snapshot_v4',
+  'petros_portfolio_snapshot_v5',
 ] as const;
-const PORTFOLIO_CACHE_KEY = 'petros_portfolio_snapshot_v5';
+const PORTFOLIO_CACHE_KEY = 'petros_portfolio_snapshot_v6';
 
 interface PortfolioContextValue {
   data: PortfolioBundle;
@@ -122,9 +119,17 @@ export function PortfolioProvider({
   );
   const [lastError, setLastError] = useState<string | null>(null);
 
-  const lastSignatureRef = useRef<string>(bundleSignature(initialBundle));
+  const lastSignatureRef = useRef<string | null>(null);
+  const currentBundleRef = useRef<PortfolioBundle>(initialBundle);
   const isCustomizedRef = useRef<boolean>(Boolean(initialSnapshot?.isCustomized));
   const updatedAtRef = useRef<string | null>(initialSnapshot?.updatedAt ?? null);
+
+  const getCurrentSignature = useCallback(() => {
+    if (lastSignatureRef.current === null) {
+      lastSignatureRef.current = bundleSignature(currentBundleRef.current);
+    }
+    return lastSignatureRef.current;
+  }, []);
 
   // Only read browser cache if SSR did not receive a snapshot, and clean legacy keys
   useLayoutEffect(() => {
@@ -135,8 +140,9 @@ export function PortfolioProvider({
     const cached = readCachedSnapshot();
     if (cached) {
       const nextSig = bundleSignature(cached.data);
-      if (nextSig !== lastSignatureRef.current) {
+      if (nextSig !== getCurrentSignature()) {
         lastSignatureRef.current = nextSig;
+        currentBundleRef.current = cached.data;
         setData(cached.data);
       }
       isCustomizedRef.current = cached.isCustomized;
@@ -144,10 +150,13 @@ export function PortfolioProvider({
       setIsCustomized(cached.isCustomized);
       setUpdatedAt(cached.updatedAt);
     }
-  }, [initialSnapshot]);
+  }, [initialSnapshot, getCurrentSignature]);
 
   useEffect(() => {
     let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+    let idleHandle: number | null = null;
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
 
     const loadLocalRecord = async () => {
       try {
@@ -163,8 +172,9 @@ export function PortfolioProvider({
           const nextUpdatedAt = typeof json.updatedAt === 'string' ? json.updatedAt : null;
           const nextCustomized = Boolean(json.isCustomized);
           const nextSig = bundleSignature(normalized);
-          if (nextSig !== lastSignatureRef.current) {
+          if (nextSig !== getCurrentSignature()) {
             lastSignatureRef.current = nextSig;
+            currentBundleRef.current = normalized;
             setData(normalized);
           }
           updatedAtRef.current = nextUpdatedAt;
@@ -186,72 +196,102 @@ export function PortfolioProvider({
       }
     };
 
-    if (!isFirebaseConfigured()) {
-      void loadLocalRecord();
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    void testFirestoreConnection();
-
-    const unsubscribe = subscribePublishedPortfolio(
-      (snapshot) => {
-        if (cancelled) return;
-        setLastError(null);
-
-        if (snapshot) {
-          const normalized = normalizeWithDefaults(snapshot.data);
-          const nextSig = bundleSignature(normalized);
-          if (nextSig !== lastSignatureRef.current) {
-            lastSignatureRef.current = nextSig;
-            setData(normalized);
-          }
-          if (snapshot.updatedAt !== updatedAtRef.current) {
-            updatedAtRef.current = snapshot.updatedAt;
-            setUpdatedAt(snapshot.updatedAt);
-          }
-          if (snapshot.isCustomized !== isCustomizedRef.current) {
-            isCustomizedRef.current = snapshot.isCustomized;
-            setIsCustomized(snapshot.isCustomized);
-          }
-          writeCachedSnapshot({
-            data: normalized,
-            updatedAt: snapshot.updatedAt,
-            isCustomized: snapshot.isCustomized,
-          });
-        } else {
-          const defaults = getDefaultPortfolioBundle();
-          const defaultSig = bundleSignature(defaults);
-          if (defaultSig !== lastSignatureRef.current) {
-            lastSignatureRef.current = defaultSig;
-            setData(defaults);
-          }
-          if (updatedAtRef.current !== null) {
-            updatedAtRef.current = null;
-            setUpdatedAt(null);
-          }
-          if (isCustomizedRef.current !== false) {
-            isCustomizedRef.current = false;
-            setIsCustomized(false);
-          }
-          writeCachedSnapshot(null);
-        }
-        setLoadedFromServer(true);
-      },
-      (err) => {
-        if (!cancelled) {
-          setLastError(err.message);
-          setLoadedFromServer(true);
-        }
+    const connectRealtime = () => {
+      if (cancelled) return;
+      if (!isFirebaseConfigured()) {
+        void loadLocalRecord();
+        return;
       }
-    );
+
+      // Dynamically import Firebase SDK only after initial paint & hydration settle
+      void import('@/lib/firebase')
+        .then(({ subscribePublishedPortfolio }) => {
+          if (cancelled) return;
+          unsubscribe = subscribePublishedPortfolio(
+            (snapshot) => {
+              if (cancelled) return;
+              setLastError(null);
+
+              if (snapshot) {
+                const normalized = normalizeWithDefaults(snapshot.data);
+                const nextSig = bundleSignature(normalized);
+                if (nextSig !== getCurrentSignature()) {
+                  lastSignatureRef.current = nextSig;
+                  currentBundleRef.current = normalized;
+                  setData(normalized);
+                }
+                if (snapshot.updatedAt !== updatedAtRef.current) {
+                  updatedAtRef.current = snapshot.updatedAt;
+                  setUpdatedAt(snapshot.updatedAt);
+                }
+                if (snapshot.isCustomized !== isCustomizedRef.current) {
+                  isCustomizedRef.current = snapshot.isCustomized;
+                  setIsCustomized(snapshot.isCustomized);
+                }
+                writeCachedSnapshot({
+                  data: normalized,
+                  updatedAt: snapshot.updatedAt,
+                  isCustomized: snapshot.isCustomized,
+                });
+              } else {
+                const defaults = getDefaultPortfolioBundle();
+                const defaultSig = bundleSignature(defaults);
+                if (defaultSig !== getCurrentSignature()) {
+                  lastSignatureRef.current = defaultSig;
+                  currentBundleRef.current = defaults;
+                  setData(defaults);
+                }
+                if (updatedAtRef.current !== null) {
+                  updatedAtRef.current = null;
+                  setUpdatedAt(null);
+                }
+                if (isCustomizedRef.current !== false) {
+                  isCustomizedRef.current = false;
+                  setIsCustomized(false);
+                }
+                writeCachedSnapshot(null);
+              }
+              setLoadedFromServer(true);
+            },
+            (err) => {
+              if (!cancelled) {
+                setLastError(err.message);
+                setLoadedFromServer(true);
+              }
+            }
+          );
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setLoadedFromServer(true);
+          }
+        });
+    };
+
+    // If SSR already delivered data, wait until browser is idle before pulling the realtime SDK
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      idleHandle = window.requestIdleCallback(connectRealtime, { timeout: 2200 });
+    } else {
+      timeoutHandle = globalThis.setTimeout(connectRealtime, 1200);
+    }
 
     return () => {
       cancelled = true;
-      unsubscribe();
+      if (
+        idleHandle !== null &&
+        typeof window !== 'undefined' &&
+        typeof window.cancelIdleCallback === 'function'
+      ) {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        globalThis.clearTimeout(timeoutHandle);
+      }
+      if (unsubscribe) {
+        unsubscribe();
+      }
     };
-  }, []);
+  }, [getCurrentSignature]);
 
   const applyPortfolio = useCallback(
     (
@@ -266,6 +306,7 @@ export function PortfolioProvider({
         meta && 'isCustomized' in meta ? Boolean(meta.isCustomized) : isCustomizedRef.current;
 
       lastSignatureRef.current = nextSig;
+      currentBundleRef.current = normalized;
       updatedAtRef.current = nextUpdatedAt;
       isCustomizedRef.current = nextCustomized;
 

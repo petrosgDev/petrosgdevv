@@ -33,18 +33,23 @@ test('portfolio contains all 9 verified projects with unique slugs', () => {
   const ramanCaffe = getProjectBySlug(PROJECTS, 'raman-caffe');
   assert.ok(ramanCaffe);
   assert.equal(ramanCaffe.liveUrl, 'https://raman-caffe.vercel.app/');
-  assert.equal(ramanCaffe.heroImage.src, '');
+  assert.equal(ramanCaffe.heroImage.src, '/images/projects/raman-caffe.jpg');
 
   const luxuryInterior = getProjectBySlug(PROJECTS, 'luxury-interior-design');
   assert.ok(luxuryInterior);
   assert.equal(luxuryInterior.liveUrl, 'https://luxury-interior-design-lime.vercel.app/');
+  assert.equal(luxuryInterior.heroImage.src, '/images/projects/luxury-interior-design.jpg');
   assert.equal(getProjectBySlug(PROJECTS, 'wende-dubai-interior-design'), undefined);
 
   const liveProjects = PROJECTS.filter((p) => Boolean(p.liveUrl));
   const nonDeployedProjects = PROJECTS.filter((p) => !p.liveUrl);
   assert.equal(liveProjects.length, 6);
   assert.equal(nonDeployedProjects.length, 3);
-  assert.ok(liveProjects.every((p) => p.heroImage.src === '' && p.gallery.length === 0));
+  assert.ok(
+    liveProjects.every(
+      (p) => p.heroImage.src === `/images/projects/${p.slug}.jpg` && p.gallery.length === 0
+    )
+  );
   assert.equal(getProjectBySlug(PROJECTS, 'nexus-campus-services')?.heroImage.src, '/images/project-ncs.jpg');
   assert.equal(getProjectBySlug(PROJECTS, 'myapp')?.heroImage.src, '/images/project-myapp.png');
   assert.equal(getProjectBySlug(PROJECTS, 'banking-system')?.heroImage.src, '/images/project-banking-system.png');
@@ -570,10 +575,25 @@ test('normalizePortfolioWithDefaults backfills 3D Web skills and interests on le
   const upgradedLuxury = migrated.PROJECTS.find((p) => p.slug === 'luxury-interior-design');
   assert.ok(upgradedLuxury, 'Expected legacy Wende entry to upgrade to luxury-interior-design');
   assert.equal(upgradedLuxury.liveUrl, 'https://luxury-interior-design-lime.vercel.app/');
+  assert.equal(upgradedLuxury.heroImage.src, '/images/projects/luxury-interior-design.jpg');
   assert.equal(
     migrated.PROJECTS.some((p) => p.slug === 'wende-dubai-interior-design'),
     false
   );
+
+  // Older snapshots with cleared heroImage.src on live projects automatically backfill verified screenshots
+  const emptyHeroLiveBundle = {
+    ...defaults,
+    PROJECTS: defaults.PROJECTS.map((project) =>
+      project.liveUrl
+        ? { ...project, heroImage: { ...project.heroImage, src: '' } }
+        : project
+    ),
+  };
+  const backfilled = normalizePortfolioWithDefaults(emptyHeroLiveBundle);
+  for (const project of backfilled.PROJECTS.filter((p) => Boolean(p.liveUrl))) {
+    assert.equal(project.heroImage.src, `/images/projects/${project.slug}.jpg`);
+  }
 
   // Custom owner edits to heroIntro must never be overwritten
   const customBundle = {

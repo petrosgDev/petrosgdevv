@@ -5,8 +5,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Eye, Newspaper, Send } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import type { TelegramFeedPayload, TelegramPost } from '@/lib/telegramParser';
+import type { TelegramPost } from '@/lib/telegramParser';
 import { TELEGRAM_CHANNEL_URL } from '@/lib/telegramParser';
+import { fetchTelegramFeedClient, peekCachedTelegramFeed } from '@/lib/telegramClient';
 
 interface BlogDockItemProps {
   active: boolean;
@@ -22,38 +23,21 @@ interface CachedTelegramSummary {
   totalLoaded: number;
 }
 
-let cachedSummary: CachedTelegramSummary | null = null;
-let inflightSummaryPromise: Promise<CachedTelegramSummary | null> | null = null;
-
 const VISITED_STORAGE_KEY = 'petros-blog-visited-post';
 
+function toSummary(data: ReturnType<typeof peekCachedTelegramFeed>): CachedTelegramSummary | null {
+  if (!data) return null;
+  return {
+    channelTitle: data.channel?.title || 'Abyssinia Tech',
+    username: data.channel?.username || '@abysiniyatech',
+    latestPost: data.posts?.[0] ?? null,
+    totalLoaded: data.posts?.length ?? 0,
+  };
+}
+
 async function loadLatestTelegramSummary(): Promise<CachedTelegramSummary | null> {
-  if (cachedSummary) {
-    return cachedSummary;
-  }
-  if (inflightSummaryPromise) {
-    return inflightSummaryPromise;
-  }
-
-  inflightSummaryPromise = fetch('/api/telegram/')
-    .then(async (res) => {
-      if (!res.ok) return null;
-      const data = (await res.json()) as TelegramFeedPayload;
-      const summary: CachedTelegramSummary = {
-        channelTitle: data.channel?.title || 'Abyssinia Tech',
-        username: data.channel?.username || '@abysiniyatech',
-        latestPost: data.posts?.[0] ?? null,
-        totalLoaded: data.posts?.length ?? 0,
-      };
-      cachedSummary = summary;
-      return summary;
-    })
-    .catch(() => null)
-    .finally(() => {
-      inflightSummaryPromise = null;
-    });
-
-  return inflightSummaryPromise;
+  const data = await fetchTelegramFeedClient();
+  return toSummary(data);
 }
 
 function formatShortDate(iso: string | null): string {
@@ -75,7 +59,9 @@ export function BlogDockItem({
   const prefersReducedMotion = useReducedMotion();
   const [hovered, setHovered] = useState(false);
   const [peekOpen, setPeekOpen] = useState(false);
-  const [summary, setSummary] = useState<CachedTelegramSummary | null>(cachedSummary);
+  const [summary, setSummary] = useState<CachedTelegramSummary | null>(() =>
+    toSummary(peekCachedTelegramFeed())
+  );
   const [hasUnread, setHasUnread] = useState(false);
   const [thumbFailed, setThumbFailed] = useState(false);
   const closeTimerRef = useRef<number | null>(null);
@@ -87,10 +73,10 @@ export function BlogDockItem({
     }
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    loadLatestTelegramSummary().then((result) => {
-      if (!mounted || !result) return;
+  const syncSummary = useCallback(() => {
+    let activeFlag = true;
+    void loadLatestTelegramSummary().then((result) => {
+      if (!activeFlag || !result) return;
       setSummary(result);
       if (result.latestPost && typeof window !== 'undefined') {
         try {
@@ -102,9 +88,41 @@ export function BlogDockItem({
       }
     });
     return () => {
-      mounted = false;
+      activeFlag = false;
     };
   }, [active]);
+
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    let idleId: number | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const trigger = () => {
+      cleanup = syncSummary();
+    };
+
+    if (peekCachedTelegramFeed()) {
+      trigger();
+    } else if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(trigger, { timeout: 2500 });
+    } else {
+      timeoutId = globalThis.setTimeout(trigger, 1400);
+    }
+
+    return () => {
+      if (
+        idleId !== null &&
+        typeof window !== 'undefined' &&
+        typeof window.cancelIdleCallback === 'function'
+      ) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        globalThis.clearTimeout(timeoutId);
+      }
+      cleanup?.();
+    };
+  }, [syncSummary]);
 
   useEffect(() => {
     if (active && summary?.latestPost && typeof window !== 'undefined') {
@@ -136,6 +154,9 @@ export function BlogDockItem({
   const handleOpenPeek = () => {
     clearCloseTimer();
     setHovered(true);
+    if (!summary) {
+      void syncSummary();
+    }
     if (variant === 'desktop') {
       setPeekOpen(true);
     }

@@ -1,8 +1,18 @@
+'use client';
+
+import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Globe, Play } from 'lucide-react';
 import type { ProjectItem } from '@/data/portfolio';
+import { formatLiveHost } from '@/lib/portfolioLogic';
+import { resolveProjectScreenshot } from '@/lib/projectScreenshots';
 import { EditorialImage } from '@/components/EditorialImage';
-import { LiveSiteFrame } from '@/components/LiveSiteFrame';
+
+const LiveSiteFrame = dynamic(
+  () => import('@/components/LiveSiteFrame').then((mod) => mod.LiveSiteFrame),
+  { ssr: false }
+);
 
 interface ProjectCardProps {
   project: ProjectItem;
@@ -15,21 +25,94 @@ export function ProjectCard({
   aspectClass = 'aspect-[16/10]',
   priority = false,
 }: ProjectCardProps) {
+  const [livePreviewOpen, setLivePreviewOpen] = useState(false);
+
   const isPortrait = project.heroImage.aspect === 'portrait';
-  const hasStaticImage = !project.liveUrl && Boolean(project.heroImage?.src);
+  const screenshotSrc = project.liveUrl
+    ? resolveProjectScreenshot(project.slug, project.heroImage?.src)
+    : project.heroImage?.src?.trim() || '';
+  const hasScreenshot = Boolean(screenshotSrc);
+  const displayHost = project.liveUrl ? formatLiveHost(project.liveUrl) : '';
 
   return (
     <article className="group flex flex-col">
-      {project.liveUrl ? (
+      {project.liveUrl && (livePreviewOpen || !hasScreenshot) ? (
         <LiveSiteFrame
           url={project.liveUrl}
           title={project.title}
           variant="card"
           href={`/work/${project.slug}`}
           aspectClass={aspectClass}
-          priority={priority}
+          priority
         />
-      ) : hasStaticImage ? (
+      ) : project.liveUrl && hasScreenshot ? (
+        /* Instant Zero-Lag Screenshot Card in Minimal Monochrome Browser Chrome */
+        <div className="flex flex-col w-full rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-[#F5F5F3] dark:bg-[#121211] overflow-hidden transition-all duration-300 group-hover:border-black/18 dark:group-hover:border-white/22 group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.07)] dark:group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.42)]">
+          <div className="flex h-9 items-center justify-between gap-2 border-b border-black/[0.07] dark:border-white/[0.08] bg-[#F1F1EF] dark:bg-[#161615] px-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="hidden sm:flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                <span className="h-2 w-2 rounded-full border border-black/22 dark:border-white/22" />
+                <span className="h-2 w-2 rounded-full border border-black/22 dark:border-white/22" />
+                <span className="h-2 w-2 rounded-full border border-black/22 dark:border-white/22" />
+              </div>
+
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${project.title} live website at ${displayHost}`}
+                className="inline-flex items-center gap-1.5 min-w-0 rounded-md bg-white/80 dark:bg-black/35 border border-black/[0.06] dark:border-white/[0.08] px-2.5 py-1 text-[10.5px] font-mono text-[#4A4A48] dark:text-[#A8A8A3] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] transition-colors"
+              >
+                <Globe className="h-3 w-3 shrink-0 opacity-65" aria-hidden="true" />
+                <span className="truncate">{displayHost}</span>
+              </a>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setLivePreviewOpen(true)}
+                aria-label={`Load live interactive preview for ${project.title}`}
+                title="Load live interactive site"
+                className="inline-flex items-center gap-1 rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/75 dark:bg-black/30 px-2 py-0.5 text-[10.5px] font-medium text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Play className="h-2.5 w-2.5" aria-hidden="true" />
+                <span>Live</span>
+              </button>
+
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${project.title} in a new tab`}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/75 dark:bg-black/30 text-[#555555] dark:text-[#A3A39E] hover:text-[#1A1A1A] dark:hover:text-[#F0F0EE] transition-colors"
+              >
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          <Link
+            href={`/work/${project.slug}`}
+            aria-label={`View ${project.title} case study`}
+            className={`relative block w-full overflow-hidden bg-[#EAEAE6] dark:bg-[#0D0D0C] ${aspectClass}`}
+          >
+            <EditorialImage
+              src={screenshotSrc}
+              alt={project.heroImage.alt || `${project.title} website screenshot`}
+              fallbackTitle={project.title}
+              priority={priority}
+              fit="cover"
+              className="h-full w-full"
+              imgClassName="transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
+            />
+            <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md bg-[#111110]/85 px-2.5 py-1 text-[10.5px] font-medium text-white opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 backdrop-blur-sm">
+              <span>Case Study</span>
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+      ) : hasScreenshot ? (
         /* Clean Modern Minimalist Studio Matte Frame for Desktop & Mobile Native Apps */
         <Link
           href={`/work/${project.slug}`}
@@ -41,7 +124,7 @@ export function ProjectCard({
           } ${aspectClass}`}
         >
           <EditorialImage
-            src={project.heroImage.src}
+            src={screenshotSrc}
             alt={project.heroImage.alt}
             fallbackTitle={project.title}
             priority={priority}
@@ -58,7 +141,13 @@ export function ProjectCard({
       ) : null}
 
       {/* Quiet Small-Font Minimalist Metadata */}
-      <div className={`${project.liveUrl || hasStaticImage ? 'mt-4' : 'rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-[#FAFAFA] dark:bg-[#111110] p-5 sm:p-6'} flex flex-col gap-2`}>
+      <div
+        className={`${
+          project.liveUrl || hasScreenshot
+            ? 'mt-4'
+            : 'rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-[#FAFAFA] dark:bg-[#111110] p-5 sm:p-6'
+        } flex flex-col gap-2`}
+      >
         <div className="flex items-center justify-between gap-4 text-[11px] text-[#666666] dark:text-[#9A9A96]">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="truncate">{project.category}</span>
